@@ -1,0 +1,3309 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ADVENT VORTEX — 24 Türchen</title>
+  <style>
+    :root {
+      --bg-outer: #05070c;
+      --border-glass: rgba(255, 255, 255, 0.16);
+      --panel-surface: rgba(9, 12, 20, 0.94);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-outer);
+      color: #ffffff;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    .viewport-root {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.03), transparent 58%),
+        var(--bg-outer);
+    }
+
+    .shorts-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: calc(100dvh * 9 / 16);
+      max-height: 100dvh;
+      aspect-ratio: 9 / 16;
+      overflow: hidden;
+      background-color: #0b0e17;
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.1),
+        0 28px 90px rgba(0, 0, 0, 0.92);
+    }
+
+    @media (min-width: 640px) {
+      .shorts-stage {
+        height: min(96dvh, calc(100vw * 16 / 9));
+        width: calc(min(96dvh, calc(100vw * 16 / 9)) * 9 / 16);
+        border-radius: 26px;
+      }
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Oben mittig: ausschließlich die Anzahl + kleines Icon des Tages-Gegenstands */
+    .ball-counter {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: clamp(2.05rem, 6.4vw, 2.9rem);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      text-shadow:
+        0 2px 14px rgba(0, 0, 0, 0.72),
+        0 0 2px rgba(0, 0, 0, 0.9);
+      transition: color 0.25s ease, text-shadow 0.25s ease;
+    }
+
+    .counter-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72em;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65));
+    }
+
+    .ball-counter.light-bg {
+      color: #1c1917;
+      text-shadow:
+        0 1px 10px rgba(255, 255, 255, 0.85),
+        0 0 1px rgba(255, 255, 255, 0.95);
+    }
+
+    /* Oben links: kompakter Kalender-Button mit aktueller Tür-Nummer */
+    .door-btn {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      z-index: 30;
+      height: 40px;
+      padding: 0 13px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(10, 14, 24, 0.78);
+      backdrop-filter: blur(8px);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      transition: transform 0.14s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .door-btn:hover {
+      border-color: rgba(255, 255, 255, 0.4);
+      background: rgba(18, 24, 40, 0.92);
+    }
+
+    .door-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Ruhezustand vor dem Start: zentraler PLAY-Button + Untertitel des Türchens */
+    .play-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 0 24px;
+      pointer-events: none;
+    }
+
+    .play-overlay.hidden {
+      display: none;
+    }
+
+    .play-btn {
+      pointer-events: auto;
+      padding: 17px 48px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 48%, #ef4444 100%);
+      color: #0b0d14;
+      font-size: clamp(1.3rem, 4.8vw, 1.75rem);
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      cursor: pointer;
+      box-shadow:
+        0 0 32px rgba(251, 191, 36, 0.42),
+        0 14px 34px rgba(0, 0, 0, 0.65);
+      transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .play-btn:hover {
+      transform: scale(1.045);
+      filter: brightness(1.06);
+    }
+
+    .play-btn:active {
+      transform: scale(0.95);
+    }
+
+    .play-subtitle {
+      pointer-events: none;
+      padding: 9px 16px;
+      border-radius: 16px;
+      background: rgba(9, 12, 20, 0.84);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-align: center;
+      line-height: 1.35;
+      max-width: 92%;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .play-story {
+      pointer-events: none;
+      padding: 8px 14px;
+      border-radius: 14px;
+      background: rgba(9, 12, 20, 0.72);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1.38;
+      text-align: center;
+      max-width: 90%;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Adventskalender-Overlay (4x6 Türchen-Raster 1–24) */
+    .calendar-modal {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      padding: 64px 12px 14px;
+      background: var(--panel-surface);
+      backdrop-filter: blur(12px);
+    }
+
+    .calendar-modal.hidden {
+      display: none;
+    }
+
+    .modal-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      margin-bottom: 10px;
+    }
+
+    .modal-heading {
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #fde68a;
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-circle-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-circle-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .doors-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-rows: repeat(6, minmax(0, 1fr));
+      gap: 7px;
+      overflow-y: auto;
+    }
+
+    .door-tile {
+      position: relative;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 6px 6px 5px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+      color: #ffffff;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .door-tile:hover {
+      transform: translateY(-1px);
+      border-color: rgba(255, 255, 255, 0.42);
+    }
+
+    .door-tile:active {
+      transform: scale(0.95);
+    }
+
+    .door-tile.active {
+      border: 2px solid #fde047;
+      box-shadow: 0 0 16px rgba(253, 224, 71, 0.35);
+    }
+
+    .door-num {
+      font-size: 14px;
+      font-weight: 900;
+      line-height: 1;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+    }
+
+    .door-title {
+      font-size: 9.5px;
+      font-weight: 800;
+      line-height: 1.15;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    }
+
+    .door-mech {
+      font-size: 8px;
+      font-weight: 700;
+      opacity: 0.85;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
+  </style>
+</head>
+<body>
+  <div class="viewport-root">
+    <div id="stage" class="shorts-stage">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Oben mittig: NUR Icon + Anzahl des aktuellen Weihnachtsgegenstands -->
+      <div id="ball-counter" class="ball-counter">
+        <span id="counter-icon" class="counter-icon">🎄</span>
+        <span id="counter-value">1</span>
+      </div>
+
+      <!-- Oben links: kompakter Kalender-Button + aktuelle Tür-Nummer -->
+      <button id="door-menu-btn" type="button" class="door-btn" aria-label="Adventskalender öffnen">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="3"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        <span id="door-btn-num">1</span>
+      </button>
+      <!-- Ruhezustand: zentraler PLAY-Button + Untertitel & kleine Geschichte des Türchens -->
+      <div id="play-overlay" class="play-overlay">
+        <button id="play-btn" type="button" class="play-btn">PLAY</button>
+        <div id="play-subtitle" class="play-subtitle">TÜRCHEN 1 • DIE MAGISCHE SCHNEEFLOCKE</div>
+        <div id="play-story" class="play-story">Eine einsame Schneeflocke tanzt im Mondlicht herab. Berührt sie den Schneeboden, rieseln zwei neue Flocken nach.</div>
+      </div>
+
+      <!-- Adventskalender-Menü (4x6 Türchen-Raster 1–24) -->
+      <div id="calendar-modal" class="calendar-modal hidden">
+        <div class="modal-topbar">
+          <span class="modal-heading">Advent Vortex • 24 Türchen</span>
+          <div class="modal-actions">
+            <button id="mute-btn" type="button" class="icon-circle-btn" aria-label="Ton an/aus" title="Ton an/aus">🔊</button>
+            <button id="close-calendar-btn" type="button" class="icon-circle-btn" aria-label="Schließen">✕</button>
+          </div>
+        </div>
+        <div id="doors-grid" class="doors-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ADVENT VORTEX — 24 Türchen Physik- & Ball-Duplikationsspiel (9:16)
+     * - Eigenständige 2D-Canvas-Engine ohne externe Bibliotheken
+     * - 24 komplett unterschiedliche Duplikations-Mechaniken & 24 eigene visuelle Designs
+     * - Kein Kugel- oder Zeitlimit; schnelles Batch-Rendering ab > 350 Kugeln
+     */
+
+    // =========================================================================
+    // 1. DEFINITION ALLER 24 TÜRCHEN (GESCHICHTE, WEIHNACHTSGEGENSTAND, DESIGN)
+    // =========================================================================
+    const DOORS = [
+      {
+        day: 1,
+        title: 'Die einsame Schneeflocke',
+        story: 'Eine einsame Schneeflocke tanzt im Mondlicht vom Nachthimmel herab. Sobald sie den verschneiten Boden berührt, rieseln zwei neue Flocken aus den Wolken nach.',
+        itemName: 'Schneeflocke',
+        itemIcon: '❄️',
+        itemShape: 'snowflake',
+        mechInfo: 'Schneeboden-Touch ×2',
+        bgTop: '#06152d',
+        bgBot: '#0a2547',
+        pattern: 'snowfloor',
+        lightBg: false,
+        btnGrad: 'linear-gradient(135deg, #e0f2fe 0%, #38bdf8 55%, #0284c7 100%)',
+        tileBg: 'linear-gradient(145deg, #0c4a6e, #0284c7)',
+        colors: ['#e0f2fe', '#bae6fd', '#7dd3fc', '#ffffff']
+      },
+      {
+        day: 2,
+        title: 'Die Zuckerstangen-Mühle',
+        story: 'Glänzende Christbaumkugeln wirbeln durch die Zuckerstangen-Mühle am Nordpol – jede Kugel, die an einer Schranke abprallt, verdoppelt sich.',
+        itemName: 'Christbaumkugel',
+        itemIcon: '🔮',
+        itemShape: 'ornament',
+        mechInfo: 'Zuckerstangen-Mühle ×2',
+        bgTop: '#2b0912',
+        bgBot: '#140409',
+        pattern: 'candyland',
+        lightBg: false,
+        btnGrad: 'linear-gradient(135deg, #ffffff 0%, #fb7185 50%, #e11d48 100%)',
+        tileBg: 'linear-gradient(145deg, #7f1d1d, #be123c)',
+        colors: ['#ef4444', '#fb7185', '#f59e0b', '#38bdf8']
+      },
+      {
+        day: 3,
+        title: 'Omas Weihnachtsbäckerei',
+        story: 'Frische Lebkuchenmänner hüpfen über die bemehlte Arbeitsplatte und werden durch die Stern-Ausstecher zu jeweils zwei knusprigen Lebkuchen.',
+        itemName: 'Lebkuchenmann',
+        itemIcon: '🍪',
+        itemShape: 'gingerbread',
+        mechInfo: 'Stern-Ausstecher ×2',
+        bgTop: '#2b190d',
+        bgBot: '#170c05',
+        pattern: 'bakery',
+        lightBg: false,
+        btnGrad: 'linear-gradient(135deg, #fef08a 0%, #eab308 55%, #a16207 100%)',
+        tileBg: 'linear-gradient(145deg, #451a03, #92400e)',
+        colors: ['#b45309', '#c2410c', '#d97706', '#92400e']
+      },
+      {
+        day: 4,
+        title: 'Der Barbara-Zweig',
+        story: 'Am Barbaratag stehen Kirschzweige in einer Kristallvase im Wintergarten. Berührt eine Blüte den Mondlicht-Strahl, springen zwei neue auf.',
+        itemName: 'Winterblüte',
+        itemIcon: '🌸',
+        itemShape: 'holly',
+        mechInfo: 'Mondlicht-Strahl ×2',
+        bgTop: '#1d0b24',
+        bgBot: '#0c0514',
+        pattern: 'wintergarden',
+        lightBg: false,
+        btnGrad: 'linear-gradient(135deg, #fbcfe8 0%, #f472b6 55%, #be185d 100%)',
+        tileBg: 'linear-gradient(145deg, #581c87, #9d174d)',
+        colors: ['#f472b6', '#fb7185', '#f9a8d4', '#fda4af']
+      },
+      {
+        day: 5,
+        title: '2. Advent: Zwei Kerzen',
+        story: 'Im gemütlichen Wohnzimmer schweben Christbaumkugeln über dem Holztisch. Auf dem Adventskranz brennen 2 Kerzen – jede Flamme verdoppelt sie!',
+        itemName: 'Christbaumkugel',
+        itemIcon: '🕯️',
+        itemShape: 'ornament',
+        mechInfo: '2 Adventskerzen ×2',
+        adventCandles: 2,
+        bgTop: '#330c12',
+        bgBot: '#1a0608',
+        pattern: 'livingroom',
+        lightBg: false,
+        btnGrad: 'linear-gradient(135deg, #fef08a 0%, #f97316 55%, #dc2626 100%)',
+        tileBg: 'linear-gradient(145deg, #7f1d1d, #b45309)',
+        colors: ['#ef4444', '#dc2626', '#f59e0b', '#fbbf24']
+      },
+      {
+        day: 6,
+        title: 'Der Nikolaus-Schornstein',
+        story: 'Am Nikolaustag sausen Stiefel über die verschneiten Dächer in die Backstein-Schornsteine – oben ploppen doppelt so viele heraus.',
+        itemName: 'Nikolausstiefel',
+        itemIcon: '🧦',
+        itemShape: 'stocking',
+        mechInfo: 'Schornstein-Rutsche ×2',
+        bgTop: '#0f172a',
+        bgBot: '#1e1b2e',
+        pattern: 'rooftop',
+        lightBg: false,
+        btnGrad: 'linear-gradient(135deg, #fca5a5 0%, #dc2626 55%, #7f1d1d 100%)',
+        tileBg: 'linear-gradient(145deg, #7f1d1d, #374151)',
+        colors: ['#dc2626', '#e11d48', '#15803d', '#b91c1c']
+      },
+      {
+        day: 7,
+        title: 'Die Pfefferminz-Sägewerkstatt',
+        story: 'Rot-weiße Zuckerstangen fliegen durch die Süßigkeiten-Fabrik und teilen sich an den Pfefferminz-Kreissägen in zwei frische Stangen.',
+        itemName: 'Zuckerstange',
+        itemIcon: '🍬',
+        itemShape: 'candycane',
+        mechInfo: 'Pfefferminz-Säge ×2',
+        bgTop: '#082032',
+        bgBot: '#04101c',
+        pattern: 'candyland',
+        lightBg: false,
+        btnGrad: 'linear-gradient(135deg, #e0f2fe 0%, #38bdf8 55%, #0284c7 100%)',
+        tileBg: 'linear-gradient(145deg, #0c4a6e, #0284c7)',
+        colors: ['#ef4444', '#e11d48', '#dc2626', '#fb7185']
+      },
+      {
+        day: 8,
+        title: 'Das Nussknacker-Theater',
+        story: 'Goldene Walnüsse hüpfen auf der Theaterbühne zwischen den Holzkiefern des Nussknackers – bei jedem Knack springen zwei Nüsse hervor.',
+        itemName: 'Goldene Walnuss',
+        itemIcon: '🌰',
+        itemShape: 'walnut',
+        mechInfo: 'Nussknacker-Biss ×2',
+        bgTop: '#26060b',
+        bgBot: '#120306',
+        pattern: 'velvet',
+        lightBg: false,
+        btnGrad: 'linear-gradient(135deg, #fde68a 0%, #d97706 55%, #92400e 100%)',
+        tileBg: 'linear-gradient(145deg, #7f1d1d, #92400e)',
+        colors: ['#eab308', '#ca8a04', '#facc15', '#d97706']
+      },
+      {
+        day: 9,
+        title: 'Die Wichtel-Geschenkwippe',
+        story: 'In der Wichtelwerkstatt landen bunte Geschenkpakete auf einer goldenen Schlittenkufen-Wippe und verdoppeln sich am höchsten Punkt.',
+        itemName: 'Geschenkpaket',
+        itemIcon: '🎁',
+        itemShape: 'gift',
+        mechInfo: 'Kufen-Sprung ×2',
+        bgTop: '#061f12',
+        bgBot: '#031009',
+        pattern: 'workshop',
+        lightBg: false,
+        btnGrad: 'linear-gradient(135deg, #fef3c7 0%, #f59e0b 50%, #b45309 100%)',
+        tileBg: 'linear-gradient(145deg, #14532d, #b45309)',
+        colors: ['#e11d48', '#16a34a', '#2563eb', '#d97706']
+      },
+      {
+        day: 10,
+        title: 'Der tiefe Tannenwald',
+        story: 'Kleine Tannenzapfen fallen durch die Äste einer großen Tanne – jeder Zapfen, der eine bunte Christbaumkugel trifft, verdoppelt sich.',
+        itemName: 'Tannenzapfen',
+        itemIcon: '🌲',
+        itemShape: 'pinecone',
+        mechInfo: 'Tannen-Schmuck ×2',
+        bgTop: '#061f12',
+        bgBot: '#031009',
+        pattern: 'pine',
+        lightBg: false,
+        btnGrad: 'linear-gradient(135deg, #4ade80 0%, #ef4444 52%, #facc15 100%)',
+        tileBg: 'linear-gradient(145deg, #14532d, #166534)',
+        colors: ['#78350f', '#92400e', '#5c2d16', '#a16207']
+      },
+      {
+        day: 11,
+        title: 'Die Gletscher-Spiegelhöhle',
+        story: 'Funkelnde Eiskristalle schießen durch eine kristallklare Gletscherhöhle und werden an schrägen Eisspiegeln doppelt reflektiert.',
+        itemName: 'Eiskristall',
+        itemIcon: '🧊',
+        itemShape: 'icicle',
+        mechInfo: 'Eisspiegel-Reflex ×2',
+        bgTop: '#170626',
+        bgBot: '#080312',
+        pattern: 'synthwave',
+        lightBg: false,
+        btnGrad: 'linear-gradient(135deg, #22d3ee 0%, #e879f9 55%, #ec4899 100%)',
+        tileBg: 'linear-gradient(145deg, #4a044e, #0e7490)',
+        colors: ['#bae6fd', '#7dd3fc', '#38bdf8', '#e0f2fe']
+      },
+      {
+        day: 12,
+        title: '3. Advent: Drei Kerzen',
+        story: 'Zum 3. Advent erstrahlt das Wohnzimmer noch heller: Auf dem Adventskranz brennen jetzt 3 Kerzen, die jede Christbaumkugel verdoppeln!',
+        itemName: 'Christbaumkugel',
+        itemIcon: '🕯️',
+        itemShape: 'ornament',
+        mechInfo: '3 Adventskerzen ×2',
+        adventCandles: 3,
+        bgTop: '#380e14',
+        bgBot: '#1c070a',
+        pattern: 'livingroom',
+        lightBg: false,
+        btnGrad: 'linear-gradient(135deg, #fef08a 0%, #f97316 55%, #dc2626 100%)',
+        tileBg: 'linear-gradient(145deg, #991b1b, #d97706)',
+        colors: ['#ef4444', '#f59e0b', '#dc2626', '#fde047']
+      },
+      {
+        day: 13,
+        title: 'Das Lucia-Lichterfest',
+        story: 'Goldene Zimtsterne tanzen durch die skandinavische Winternacht und verdoppeln sich beim Durchflug durch die schwingenden Lichterketten.',
+        itemName: 'Zimtstern',
+        itemIcon: '⭐',
+        itemShape: 'cinnamonstar',
+        mechInfo: 'Lichterketten-Funken ×2',
+        bgTop: '#04141c',
+        bgBot: '#09071c',
+        pattern: 'aurora',
+        lightBg: false,
+        btnGrad: 'linear-gradient(135deg, #34d399 0%, #22d3ee 50%, #a855f7 100%)',
+        tileBg: 'linear-gradient(145deg, #065f46, #581c87)',
+        colors: ['#b45309', '#92400e', '#d97706', '#a16207']
+      },
+      {
+        day: 14,
+        title: 'Die Schneekugel am Fenster',
+        story: 'Auf dem Fensterbrett steht eine gläserne Schneekugel – der Schneesturm in der Mitte wirbelt kleine Schneemänner doppelt wieder heraus.',
+        itemName: 'Schneemann',
+        itemIcon: '⛄',
+        itemShape: 'snowman',
+        mechInfo: 'Schneekugel-Wirbel ×2',
+        bgTop: '#091536',
+        bgBot: '#04091c',
+        pattern: 'snowglobe',
+        lightBg: false,
+        btnGrad: 'linear-gradient(135deg, #f8fafc 0%, #93c5fd 55%, #3b82f6 100%)',
+        tileBg: 'linear-gradient(145deg, #1e3a8a, #1d4ed8)',
+        colors: ['#ffffff', '#f8fafc', '#e0f2fe', '#f1f5f9']
+      },
+      {
+        day: 15,
+        title: 'Der Mistelzweig-Ballsaal',
+        story: 'Grüne Mistelzweige schweben unter dem goldenen Kronleuchter – berühren sie einen der schwebenden Kränze, wachsen zwei neue Zweige.',
+        itemName: 'Mistelzweig',
+        itemIcon: '🌱',
+        itemShape: 'mistletoe',
+        mechInfo: 'Tannenkranz-Tor ×2',
+        bgTop: '#031a14',
+        bgBot: '#020d0a',
+        pattern: 'ballroom',
+        lightBg: false,
+        btnGrad: 'linear-gradient(135deg, #4ade80 0%, #2dd4bf 55%, #0d9488 100%)',
+        tileBg: 'linear-gradient(145deg, #065f46, #0f766e)',
+        colors: ['#4ade80', '#22c55e', '#16a34a', '#86efac']
+      },
+      {
+        day: 16,
+        title: 'Der alte Kirchturm',
+        story: 'Kleine goldene Glöckchen schweben im Kirchturm zur Dämmerung. Immer wenn die großen Glocken läuten, verdoppelt ihre Welle jedes Glöckchen.',
+        itemName: 'Weihnachtsglocke',
+        itemIcon: '🔔',
+        itemShape: 'bell',
+        mechInfo: 'Glockenklang-Welle ×2',
+        bgTop: '#240712',
+        bgBot: '#110308',
+        pattern: 'cathedral',
+        lightBg: false,
+        btnGrad: 'linear-gradient(135deg, #fde047 0%, #f59e0b 50%, #be123c 100%)',
+        tileBg: 'linear-gradient(145deg, #881337, #b45309)',
+        colors: ['#facc15', '#eab308', '#fbbf24', '#fde047']
+      },
+      {
+        day: 17,
+        title: 'Der Eiszapfen-Dachsims',
+        story: 'Unter einem verschneiten Dachvorsprung hängen spitze Eiszapfen – immer wenn einer herabsaust und einen Fäustling streift, entstehen zwei.',
+        itemName: 'Winter-Fäustling',
+        itemIcon: '🧤',
+        itemShape: 'mitten',
+        mechInfo: 'Eiszapfen-Stoß ×2',
+        bgTop: '#091926',
+        bgBot: '#040b12',
+        pattern: 'icecave',
+        lightBg: false,
+        btnGrad: 'linear-gradient(135deg, #ffffff 0%, #bae6fd 55%, #0284c7 100%)',
+        tileBg: 'linear-gradient(145deg, #0f172a, #0369a1)',
+        colors: ['#ef4444', '#3b82f6', '#10b981', '#f59e0b']
+      },
+      {
+        day: 18,
+        title: 'Die Polarstation am Nordpol',
+        story: 'Rentiere sausen durch das Magnetfeld der Polarstation am Nordpol, wo zwei Pole sie anziehen und doppelt wieder hinausschießen.',
+        itemName: 'Rentier-Geweih',
+        itemIcon: '🦌',
+        itemShape: 'reindeer',
+        mechInfo: 'Nordpol-Magnet ×2',
+        bgTop: '#0d131c',
+        bgBot: '#06090e',
+        pattern: 'magnetic',
+        lightBg: false,
+        btnGrad: 'linear-gradient(135deg, #60a5fa 0%, #2563eb 50%, #f43f5e 100%)',
+        tileBg: 'linear-gradient(145deg, #1e3a8a, #9f1239)',
+        colors: ['#92400e', '#b45309', '#78350f', '#a16207']
+      },
+      {
+        day: 19,
+        title: '4. Advent: Vier Kerzen',
+        story: 'Zum 4. Advent brennen alle 4 Kerzen auf dem Adventskranz im Wohnzimmer! Jede Christbaumkugel verdoppelt sich in den vier Flammen.',
+        itemName: 'Christbaumkugel',
+        itemIcon: '🕯️',
+        itemShape: 'ornament',
+        mechInfo: '4 Adventskerzen ×2',
+        adventCandles: 4,
+        bgTop: '#3d1016',
+        bgBot: '#1f080b',
+        pattern: 'livingroom',
+        lightBg: false,
+        btnGrad: 'linear-gradient(135deg, #fef9c3 0%, #f59e0b 50%, #dc2626 100%)',
+        tileBg: 'linear-gradient(145deg, #b91c1c, #f59e0b)',
+        colors: ['#ef4444', '#facc15', '#dc2626', '#fbbf24']
+      },
+      {
+        day: 20,
+        title: 'Das prasselnde Kaminfeuer',
+        story: 'Knusprige Weihnachtskekse steigen in der warmen Thermik über dem Kaminfeuer auf und verdoppeln sich beim Flug durch die Funken.',
+        itemName: 'Weihnachtskeks',
+        itemIcon: '🥨',
+        itemShape: 'cookie',
+        mechInfo: 'Kamin-Funkenflug ×2',
+        bgTop: '#1f0904',
+        bgBot: '#380e04',
+        pattern: 'fireplace',
+        lightBg: false,
+        btnGrad: 'linear-gradient(135deg, #fde047 0%, #f97316 55%, #dc2626 100%)',
+        tileBg: 'linear-gradient(145deg, #9a3412, #dc2626)',
+        colors: ['#f59e0b', '#d97706', '#fbbf24', '#eab308']
+      },
+      {
+        day: 21,
+        title: 'Santas magischer Geschenksack',
+        story: 'Nussknacker-Trommeln wirbeln durch Santas Geschenksack – jede Trommel, die im Sack verschwindet, ploppt links oder rechts doppelt heraus.',
+        itemName: 'Nussknacker-Trommel',
+        itemIcon: '🥁',
+        itemShape: 'drum',
+        mechInfo: 'Wundersack-Portal ×2',
+        bgTop: '#090724',
+        bgBot: '#03020d',
+        pattern: 'space',
+        lightBg: false,
+        btnGrad: 'linear-gradient(135deg, #c084fc 0%, #6366f1 55%, #38bdf8 100%)',
+        tileBg: 'linear-gradient(145deg, #312e81, #581c87)',
+        colors: ['#dc2626', '#2563eb', '#eab308', '#059669']
+      },
+      {
+        day: 22,
+        title: 'Die Rentierschlitten-Schanze',
+        story: 'Prall gefüllte Geschenkbeutel sausen die verschneite Skischanze hinab – am roten Slalom-Fähnchen heben sie ab und verdoppeln sich.',
+        itemName: 'Geschenkbeutel',
+        itemIcon: '🛷',
+        itemShape: 'sleighbag',
+        mechInfo: 'Schlitten-Abflug ×2',
+        bgTop: '#2b1329',
+        bgBot: '#0f172a',
+        pattern: 'alpine',
+        lightBg: false,
+        btnGrad: 'linear-gradient(135deg, #ffffff 0%, #fda4af 55%, #fb7185 100%)',
+        tileBg: 'linear-gradient(145deg, #831843, #1e3a8a)',
+        colors: ['#991b1b', '#b91c1c', '#7f1d1d', '#be123c']
+      },
+      {
+        day: 23,
+        title: 'Die Geschenkpapier-Werkstatt',
+        story: 'Kleine Weihnachtsmützen wirbeln über den großen Packtisch und verdoppeln sich bei jedem Sprung über die rot-goldene Faltkante.',
+        itemName: 'Weihnachtsmütze',
+        itemIcon: '🎅',
+        itemShape: 'santahat',
+        mechInfo: 'Geschenkpapier-Falz ×2',
+        bgTop: '#faf6ee',
+        bgBot: '#efe7d6',
+        pattern: 'washi',
+        lightBg: true,
+        btnGrad: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
+        tileBg: 'linear-gradient(145deg, #991b1b, #1c1917)',
+        colors: ['#dc2626', '#b91c1c', '#e11d48', '#ef4444']
+      },
+      {
+        day: 24,
+        title: 'Der Stern von Bethlehem',
+        story: 'Über der stillen Heiligen Nacht erstrahlt der goldene Stern von Bethlehem und verwandelt einen kleinen Stern in ein riesiges Lichtermeer.',
+        itemName: 'Stern von Bethlehem',
+        itemIcon: '🌟',
+        itemShape: 'bethlehem',
+        mechInfo: 'Weihnachtsstern-Aura ×2',
+        bgTop: '#120d05',
+        bgBot: '#050402',
+        pattern: 'supernova',
+        lightBg: false,
+        btnGrad: 'linear-gradient(135deg, #fef9c3 0%, #facc15 50%, #d97706 100%)',
+        tileBg: 'linear-gradient(145deg, #78350f, #ca8a04)',
+        colors: ['#fef08a', '#fde047', '#facc15', '#ffffff']
+      }
+    ];
+
+    // =========================================================================
+    // 2. DEZENTE WEB-AUDIO-EFFEKTE (OHNE EXTERNE DATEIEN)
+    // =========================================================================
+    class AdventAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.lastDup = 0;
+        this.noteIdx = 0;
+      }
+
+      unlock() {
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        } catch (_) {}
+      }
+
+      playStart() {
+        if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+        const freqs = [523.25, 659.25, 783.99];
+        freqs.forEach((f, i) => {
+          try {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, now + i * 0.045);
+            g.gain.setValueAtTime(0.001, now + i * 0.045);
+            g.gain.linearRampToValueAtTime(0.045, now + i * 0.045 + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0005, now + i * 0.045 + 0.16);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(now + i * 0.045);
+            osc.stop(now + i * 0.045 + 0.17);
+          } catch (_) {}
+        });
+      }
+
+      playDuplicate() {
+        if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+        if (now - this.lastDup < 0.048) return;
+        this.lastDup = now;
+
+        try {
+          // Pentatonische Glöckchen-Tonleiter
+          const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+          const f = scale[this.noteIdx % scale.length];
+          this.noteIdx++;
+
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now);
+          osc.frequency.exponentialRampToValueAtTime(f * 1.25, now + 0.075);
+
+          g.gain.setValueAtTime(0.0005, now);
+          g.gain.linearRampToValueAtTime(0.032, now + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0004, now + 0.085);
+
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        } catch (_) {}
+      }
+    }
+
+    // =========================================================================
+    // 3. SPIELZUSTAND & DOM-REFERENZEN
+    // =========================================================================
+    const stageEl = document.getElementById('stage');
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+
+    const ballCounterEl = document.getElementById('ball-counter');
+    const counterIconEl = document.getElementById('counter-icon');
+    const counterValueEl = document.getElementById('counter-value');
+    const doorMenuBtnEl = document.getElementById('door-menu-btn');
+    const doorBtnNumEl = document.getElementById('door-btn-num');
+    const playOverlayEl = document.getElementById('play-overlay');
+    const playBtnEl = document.getElementById('play-btn');
+    const playSubtitleEl = document.getElementById('play-subtitle');
+    const playStoryEl = document.getElementById('play-story');
+    const calendarModalEl = document.getElementById('calendar-modal');
+    const doorsGridEl = document.getElementById('doors-grid');
+    const closeCalendarBtnEl = document.getElementById('close-calendar-btn');
+    const muteBtnEl = document.getElementById('mute-btn');
+
+    const audio = new AdventAudio();
+
+    const state = {
+      running: false,
+      dayIndex: 0, // 0..23 -> Türchen 1..24
+      time: 0,
+      width: 540,
+      height: 960,
+      dpr: 1,
+      balls: [],
+      entities: {},
+      rings: [],
+      sparks: [],
+      bgDecor: [],
+      spriteCache: new Map(),
+      lastShownCount: -1,
+      lastFrameTime: 0,
+      rafId: null
+    };
+
+    function currentDoor() {
+      return DOORS[state.dayIndex] || DOORS[0];
+    }
+
+    function updateCounterUI(count) {
+      if (count !== state.lastShownCount) {
+        state.lastShownCount = count;
+        counterValueEl.textContent = String(count);
+      }
+    }
+
+    function applyDoorThemeUI() {
+      const door = currentDoor();
+      doorBtnNumEl.textContent = String(door.day);
+      counterIconEl.textContent = door.itemIcon;
+      playBtnEl.style.background = door.btnGrad;
+      playBtnEl.style.color = door.lightBg ? '#ffffff' : '#090c14';
+      playSubtitleEl.textContent = `TÜRCHEN ${door.day} • ${door.title.toUpperCase()}`;
+      playStoryEl.textContent = door.story;
+      ballCounterEl.classList.toggle('light-bg', Boolean(door.lightBg));
+
+      const tiles = doorsGridEl.querySelectorAll('.door-tile');
+      tiles.forEach((tile, idx) => {
+        tile.classList.toggle('active', idx === state.dayIndex);
+      });
+    }
+
+    function buildAdventGrid() {
+      doorsGridEl.innerHTML = '';
+      DOORS.forEach((door, idx) => {
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = 'door-tile';
+        tile.style.background = door.tileBg;
+        tile.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span class="door-num">${door.day}</span>
+            <span style="font-size:12px;line-height:1;">${door.itemIcon}</span>
+          </div>
+          <div class="door-title">${door.title}</div>
+          <div class="door-mech">${door.mechInfo}</div>
+        `;
+        tile.addEventListener('click', () => {
+          state.dayIndex = idx;
+          calendarModalEl.classList.add('hidden');
+          selectDoor(idx, false);
+        });
+        doorsGridEl.appendChild(tile);
+      });
+    }
+
+    // =========================================================================
+    // 4. HINTERGRUND-DEKO & LEVEL-ENTITÄTEN FÜR JEDES DER 24 TÜRCHEN
+    // =========================================================================
+    function buildBackgroundDecor() {
+      state.bgDecor = [];
+      for (let i = 0; i < 42; i++) {
+        state.bgDecor.push({
+          x: Math.random() * state.width,
+          y: Math.random() * state.height,
+          r: 1.2 + Math.random() * 2.4,
+          spd: 14 + Math.random() * 28,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function setupDoorEntities() {
+      const door = currentDoor();
+      const day = door.day;
+      const w = state.width;
+      const h = state.height;
+      state.entities = {};
+
+      if (door.adventCandles) {
+        // Adventssamstage im Dezember (Tag 5 = 2 Kerzen, Tag 12 = 3 Kerzen, Tag 19 = 4 Kerzen)
+        const n = door.adventCandles;
+        const tableY = h * 0.78;
+        const candles = [];
+        for (let i = 0; i < n; i++) {
+          const ratio = n === 1 ? 0.5 : 0.24 + (i / (n - 1)) * 0.52;
+          candles.push({
+            x: w * ratio,
+            baseY: tableY - 12,
+            flameY: tableY - 78,
+            h: 54,
+            flicker: i * 1.4,
+            flash: 0
+          });
+        }
+        state.entities.adventWreath = { tableY, candles };
+        return;
+      }
+
+      if (day === 1) {
+        // 1. Die magische Schneeflocke: Schneeboden unten lässt zwei neue Flocken von oben fallen
+        state.entities.snowFloor = { y: h - 38, flash: 0 };
+      } else if (day === 2) {
+        // 2. Zuckerstangen-Mühle: Doppeltes Zuckerstangen-Kreuz + Bonbon-Trichter
+        state.entities.prisms = [
+          { cx: w * 0.5, cy: h * 0.42, halfLen: w * 0.26, thick: 16, angle: 0.25, speed: 1.75, flash: 0 },
+          { cx: w * 0.5, cy: h * 0.42, halfLen: w * 0.26, thick: 16, angle: 0.25 + Math.PI * 0.5, speed: 1.75, flash: 0 },
+          { cx: w * 0.5, cy: h * 0.72, halfLen: w * 0.22, thick: 16, angle: -0.4, speed: -2.05, flash: 0 }
+        ];
+      } else if (day === 3) {
+        // 3. Omas Weihnachtsbäckerei: Drei rotierende Stern-Plätzchenausstecher
+        state.entities.gears = [
+          { x: w * 0.32, y: h * 0.44, r: 34, teeth: 8, angle: 0, speed: 2.5, flash: 0 },
+          { x: w * 0.68, y: h * 0.44, r: 34, teeth: 8, angle: 0.4, speed: -2.5, flash: 0 },
+          { x: w * 0.50, y: h * 0.68, r: 38, teeth: 8, angle: 0.2, speed: 2.1, flash: 0 }
+        ];
+      } else if (day === 4) {
+        // 4. Barbara-Zweig: Schimmernde Mondlicht-Bänder im Wintergarten
+        state.entities.curtains = [
+          { baseY: h * 0.42, freq: 2.4, amp: 24, phase: 0, flash: 0 },
+          { baseY: h * 0.66, freq: 2.8, amp: 24, phase: Math.PI, flash: 0 }
+        ];
+      } else if (day === 6) {
+        // 6. Nikolaus-Schornstein: Backstein-Schornsteine + Kränze
+        state.entities.chimneys = [
+          { x: w * 0.28, y: h * 0.68, w: 48, h: 38, exitX: w * 0.72, exitY: h * 0.26, flash: 0 },
+          { x: w * 0.72, y: h * 0.68, w: 48, h: 38, exitX: w * 0.28, exitY: h * 0.26, flash: 0 }
+        ];
+      } else if (day === 7) {
+        // 7. Pfefferminz-Sägewerkstatt: Drei gleitende Pfefferminz-Sägen
+        state.entities.saws = [
+          { bx: w * 0.32, x: w * 0.32, y: h * 0.38, r: 28, spin: 0, spinSpd: 7.5, freq: 2.2, amp: w * 0.14, phase: 0, flash: 0 },
+          { bx: w * 0.68, x: w * 0.68, y: h * 0.56, r: 28, spin: 0, spinSpd: -7.5, freq: 2.2, amp: w * 0.14, phase: Math.PI, flash: 0 },
+          { bx: w * 0.50, x: w * 0.50, y: h * 0.74, r: 26, spin: 0, spinSpd: 8.2, freq: 2.6, amp: w * 0.18, phase: 1.2, flash: 0 }
+        ];
+      } else if (day === 8) {
+        // 8. Nussknacker-Theater: Kräftiger Nussknacker-Kiefer-Biss
+        state.entities.pistons = [
+          { side: -1, baseX: w * 0.44, x: w * 0.44, cy: h * 0.44, width: w * 0.36, height: 56, stroke: w * 0.23, flash: 0 },
+          { side: 1, baseX: w * 0.56, x: w * 0.56, cy: h * 0.44, width: w * 0.36, height: 56, stroke: w * 0.23, flash: 0 },
+          { side: -1, baseX: w * 0.44, x: w * 0.44, cy: h * 0.72, width: w * 0.36, height: 50, stroke: w * 0.23, flash: 0 },
+          { side: 1, baseX: w * 0.56, x: w * 0.56, cy: h * 0.72, width: w * 0.36, height: 50, stroke: w * 0.23, flash: 0 }
+        ];
+      } else if (day === 9) {
+        // 9. Wichtel-Geschenkwippe: Schlittenkufen-Katapult
+        state.entities.seesaw = {
+          cx: w * 0.5,
+          cy: h * 0.76,
+          halfLen: w * 0.35,
+          angle: 0,
+          freq: 2.4,
+          amp: 0.36,
+          flash: 0
+        };
+      } else if (day === 10) {
+        // 10. Tiefer Tannenwald: 7 leuchtende Christbaumkugeln im Baum
+        state.entities.bumpers = [
+          { x: w * 0.50, y: h * 0.30, r: 20, col: '#ef4444', flash: 0 },
+          { x: w * 0.34, y: h * 0.45, r: 22, col: '#f59e0b', flash: 0 },
+          { x: w * 0.66, y: h * 0.45, r: 22, col: '#38bdf8', flash: 0 },
+          { x: w * 0.50, y: h * 0.55, r: 22, col: '#ec4899', flash: 0 },
+          { x: w * 0.24, y: h * 0.68, r: 24, col: '#a855f7', flash: 0 },
+          { x: w * 0.50, y: h * 0.69, r: 24, col: '#ef4444', flash: 0 },
+          { x: w * 0.76, y: h * 0.68, r: 24, col: '#facc15', flash: 0 }
+        ];
+      } else if (day === 11) {
+        // 11. Gletscher-Spiegelhöhle: 4 lichtbrechende Eisspiegel
+        state.entities.mirrors = [
+          { x1: w * 0.15, y1: h * 0.34, x2: w * 0.44, y2: h * 0.48, flash: 0 },
+          { x1: w * 0.85, y1: h * 0.34, x2: w * 0.56, y2: h * 0.48, flash: 0 },
+          { x1: w * 0.22, y1: h * 0.72, x2: w * 0.52, y2: h * 0.60, flash: 0 },
+          { x1: w * 0.78, y1: h * 0.72, x2: w * 0.48, y2: h * 0.60, flash: 0 }
+        ];
+      } else if (day === 13) {
+        // 13. Lucia-Lichterfest: Schwingende Lichterketten
+        state.entities.curtains = [
+          { baseY: h * 0.42, freq: 2.3, amp: 24, phase: 0, flash: 0 },
+          { baseY: h * 0.70, freq: 2.7, amp: 26, phase: Math.PI, flash: 0 }
+        ];
+      } else if (day === 14) {
+        // 14. Schneekugel am Fenster: Schneesturm-Wirbel
+        state.entities.vortex = {
+          x: w * 0.5,
+          y: h * 0.54,
+          coreR: 27,
+          pullR: Math.min(w, h) * 0.39,
+          spin: 0,
+          flash: 0
+        };
+      } else if (day === 15) {
+        // 15. Mistelzweig-Ballsaal: Schwebende Adventskränze
+        state.entities.bioRings = [
+          { bx: w * 0.35, by: h * 0.43, x: w * 0.35, y: h * 0.43, r: 42, phase: 0, flash: 0 },
+          { bx: w * 0.65, by: h * 0.67, x: w * 0.65, y: h * 0.67, r: 46, phase: Math.PI, flash: 0 }
+        ];
+      } else if (day === 16) {
+        // 16. Alter Kirchturm: Schwingende Glocken + Klangwellen
+        state.entities.bells = [
+          { bx: w * 0.32, x: w * 0.32, y: h * 0.34, swing: 0, freq: 2.6, phase: 0, pulseTimer: 0.6, flash: 0 },
+          { bx: w * 0.68, x: w * 0.68, y: h * 0.58, swing: 0, freq: 2.6, phase: Math.PI, pulseTimer: 1.2, flash: 0 }
+        ];
+        state.entities.soundWaves = [];
+      } else if (day === 17) {
+        // 17. Eiszapfen-Dachsims: 4 fallende Eiszapfen
+        state.entities.icicles = [
+          { x: w * 0.22, topY: 74, tipY: h * 0.26, maxY: h * 0.66, phase: 0, flash: 0 },
+          { x: w * 0.41, topY: 74, tipY: h * 0.26, maxY: h * 0.74, phase: 1.5, flash: 0 },
+          { x: w * 0.60, topY: 74, tipY: h * 0.26, maxY: h * 0.70, phase: 3.1, flash: 0 },
+          { x: w * 0.78, topY: 74, tipY: h * 0.26, maxY: h * 0.66, phase: 4.6, flash: 0 }
+        ];
+      } else if (day === 18) {
+        // 18. Polarstation am Nordpol: Magnet-Spulen
+        state.entities.poleTimer = 0;
+        state.entities.coils = [
+          { x: w * 0.32, y: h * 0.44, r: 23, polarity: 1, flash: 0 },
+          { x: w * 0.68, y: h * 0.66, r: 23, polarity: -1, flash: 0 }
+        ];
+      } else if (day === 20) {
+        // 20. Prasselndes Kaminfeuer: Funkenlinie & Holzscheite
+        state.entities.grate = { y: h * 0.48, flash: 0 };
+      } else if (day === 21) {
+        // 21. Santas magischer Geschenksack
+        state.entities.maw = {
+          x: w * 0.5,
+          y: h * 0.54,
+          r: 29,
+          pullR: Math.min(w, h) * 0.37,
+          spin: 0,
+          flash: 0
+        };
+      } else if (day === 22) {
+        // 22. Rentierschlitten-Skischanze: Drei Schanzen
+        state.entities.ramps = [
+          { x1: w * 0.14, y1: h * 0.44, x2: w * 0.48, y2: h * 0.33, dir: 1, flash: 0 },
+          { x1: w * 0.86, y1: h * 0.60, x2: w * 0.52, y2: h * 0.49, dir: -1, flash: 0 },
+          { x1: w * 0.16, y1: h * 0.78, x2: w * 0.50, y2: h * 0.68, dir: 1, flash: 0 }
+        ];
+      } else if (day === 23) {
+        // 23. Geschenkpapier-Werkstatt: Drei bewegte Faltkanten
+        state.entities.foldAxes = [
+          { x1: w * 0.14, y1: h * 0.38, x2: w * 0.86, y2: h * 0.46, offsetY: 0, flash: 0 },
+          { x1: w * 0.86, y1: h * 0.58, x2: w * 0.14, y2: h * 0.66, offsetY: 0, flash: 0 },
+          { x1: w * 0.14, y1: h * 0.76, x2: w * 0.86, y2: h * 0.82, offsetY: 0, flash: 0 }
+        ];
+      } else if (day === 24) {
+        // 24. Stern von Bethlehem
+        state.entities.supernova = {
+          cx: w * 0.5,
+          cy: h * 0.54,
+          starR: 34,
+          orbitR: Math.min(w, h) * 0.26,
+          spin: 0,
+          flash: 0
+        };
+      }
+    }
+
+    function resizeCanvas() {
+      const rect = stageEl.getBoundingClientRect();
+      const w = Math.max(240, rect.width || 360);
+      const h = Math.max(420, rect.height || 640);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const prevW = state.width || w;
+      const prevH = state.height || h;
+
+      state.width = w;
+      state.height = h;
+      state.dpr = dpr;
+
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (prevW > 0 && prevH > 0 && state.balls.length > 0) {
+        const sx = w / prevW;
+        const sy = h / prevH;
+        for (let i = 0; i < state.balls.length; i++) {
+          state.balls[i].x *= sx;
+          state.balls[i].y *= sy;
+        }
+      }
+
+      buildBackgroundDecor();
+      setupDoorEntities();
+    }
+
+    // =========================================================================
+    // 5. WEIHNACHTSGEGENSTANDS-PHYSIK, DUPLIKATION & SPRITE-CACHE
+    // =========================================================================
+    function createBall(x, y, vx, vy, r, color, extra = {}) {
+      return {
+        x,
+        y,
+        vx,
+        vy,
+        r,
+        color,
+        rot: extra.rot !== undefined ? extra.rot : Math.random() * Math.PI * 2,
+        vRot: extra.vRot !== undefined ? extra.vRot : (Math.random() - 0.5) * 4.2,
+        popScale: extra.popScale !== undefined ? extra.popScale : 0.25,
+        cooldown: extra.cooldown !== undefined ? extra.cooldown : 0.22,
+        frozen: Boolean(extra.frozen),
+        apexArmed: Boolean(extra.apexArmed),
+        prevVy: vy
+      };
+    }
+
+    function resetBalls(startRun) {
+      state.running = Boolean(startRun);
+      state.rings = [];
+      state.sparks = [];
+
+      const door = currentDoor();
+      const baseR = Math.max(11, Math.min(15, state.width * 0.025));
+      const speed = startRun ? 330 : 165;
+      const angle = 0.82;
+
+      state.balls = [
+        createBall(
+          state.width * 0.5,
+          state.height * 0.16,
+          Math.cos(angle) * speed,
+          Math.sin(angle) * speed,
+          baseR,
+          door.colors[0],
+          { popScale: 1, cooldown: 0.15, rot: 0, vRot: 1.8 }
+        )
+      ];
+
+      playOverlayEl.classList.toggle('hidden', state.running);
+      updateCounterUI(state.balls.length);
+    }
+
+    function selectDoor(index, autoStart = false) {
+      state.dayIndex = ((index % DOORS.length) + DOORS.length) % DOORS.length;
+      state.spriteCache.clear();
+      applyDoorThemeUI();
+      setupDoorEntities();
+      resetBalls(autoStart);
+    }
+
+    /**
+     * Dupliziert den aktuellen Weihnachtsgegenstand (Parent + neuer Klon = 2) ohne Limit.
+     * Verleiht beiden Gegenständen individuellen Drehimpuls durch den Aufprall.
+     */
+    function splitBallIntoTwo(ball, hitX, hitY, nx, ny, customColor = null) {
+      if (!state.running) return;
+
+      const total = state.balls.length;
+      const door = currentDoor();
+      const shrink =
+        total > 2800 ? 0.55 :
+        total > 1200 ? 0.68 :
+        total > 450 ? 0.78 :
+        total > 180 ? 0.88 : 1.0;
+
+      const newR = Math.max(3.6, ball.r * shrink);
+      ball.r = newR;
+      ball.cooldown = 0.24;
+      ball.popScale = 1.18;
+
+      const colA = customColor || door.colors[total % door.colors.length];
+      const colB = door.colors[(total + 1) % door.colors.length];
+      ball.color = colA;
+
+      const speed = Math.min(620, Math.max(270, Math.hypot(ball.vx, ball.vy) * 1.02));
+      const baseAngle = Math.atan2(ball.vy, ball.vx);
+      const spread = 0.46 + (Math.random() - 0.5) * 0.18;
+
+      ball.vx = Math.cos(baseAngle - spread) * speed;
+      ball.vy = Math.sin(baseAngle - spread) * speed;
+      ball.vRot = -Math.abs(ball.vRot || 2.4) - Math.random() * 2.5;
+
+      const clone = createBall(
+        ball.x + (nx || 0) * (newR + 2),
+        ball.y + (ny || 0) * (newR + 2),
+        Math.cos(baseAngle + spread) * speed,
+        Math.sin(baseAngle + spread) * speed,
+        newR,
+        colB,
+        {
+          popScale: 0.2,
+          cooldown: 0.24,
+          rot: ball.rot + 0.45,
+          vRot: Math.abs(ball.vRot || 2.4) + Math.random() * 2.5
+        }
+      );
+      state.balls.push(clone);
+
+      // Partikel & Ringe bei > 350 Gegenständen automatisch reduzieren
+      const stride = total > 1200 ? 18 : total > 650 ? 9 : total > 350 ? 4 : 1;
+      if (total % stride === 0) {
+        state.rings.push({ x: hitX, y: hitY, r: 4, maxR: 36, alpha: 0.72, color: colB });
+        for (let i = 0; i < 4; i++) {
+          const a = (Math.PI * 2 * i) / 4 + Math.random() * 0.5;
+          const sp = 65 + Math.random() * 130;
+          state.sparks.push({
+            x: hitX,
+            y: hitY,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp,
+            life: 1,
+            color: colB
+          });
+        }
+      }
+
+      audio.playDuplicate();
+    }
+
+    // Hilfsfunktion: Liniensegment-Kollision
+    function collideSegment(ball, x1, y1, x2, y2, thickness, bounceBoost = 1.02) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const lenSq = dx * dx + dy * dy || 1;
+      const t = Math.max(0, Math.min(1, ((ball.x - x1) * dx + (ball.y - y1) * dy) / lenSq));
+      const px = x1 + dx * t;
+      const py = y1 + dy * t;
+      const vx = ball.x - px;
+      const vy = ball.y - py;
+      const hitR = ball.r + thickness * 0.5;
+      const dSq = vx * vx + vy * vy;
+
+      if (dSq < hitR * hitR) {
+        const d = Math.sqrt(dSq) || 0.001;
+        const nx = vx / d;
+        const ny = vy / d;
+        ball.x = px + nx * (hitR + 0.6);
+        ball.y = py + ny * (hitR + 0.6);
+        const dot = ball.vx * nx + ball.vy * ny;
+        if (dot < 0) {
+          ball.vx = (ball.vx - 2 * dot * nx) * bounceBoost;
+          ball.vy = (ball.vy - 2 * dot * ny) * bounceBoost;
+          // Tangentialer Drehimpuls durch Aufprall
+          const tang = ball.vx * (-ny) + ball.vy * nx;
+          ball.vRot = Math.max(-9, Math.min(9, tang * 0.016));
+        }
+        return { hit: true, px, py, nx, ny, t };
+      }
+      return { hit: false };
+    }
+
+    // =========================================================================
+    // 6. UPDATE ALLER 24 MECHANIKEN & PHYSIK
+    // =========================================================================
+    function updateDoorMechanics(dt) {
+      const door = currentDoor();
+      const day = door.day;
+      const ent = state.entities;
+      const t = state.time;
+      const w = state.width;
+      const h = state.height;
+
+      if (door.adventCandles && ent.adventWreath) {
+        ent.adventWreath.candles.forEach((c) => {
+          if (c.flash > 0) c.flash = Math.max(0, c.flash - dt * 3);
+        });
+        return;
+      }
+
+      if (day === 1) {
+        if (ent.snowFloor.flash > 0) ent.snowFloor.flash = Math.max(0, ent.snowFloor.flash - dt * 3);
+      } else if (day === 2) {
+        ent.prisms.forEach((p) => {
+          p.angle += p.speed * dt;
+          if (p.flash > 0) p.flash = Math.max(0, p.flash - dt * 3);
+        });
+      } else if (day === 3) {
+        ent.gears.forEach((g) => {
+          g.angle += g.speed * dt;
+          if (g.flash > 0) g.flash = Math.max(0, g.flash - dt * 3);
+        });
+      } else if (day === 4 || day === 13) {
+        ent.curtains.forEach((c) => {
+          if (c.flash > 0) c.flash = Math.max(0, c.flash - dt * 3);
+        });
+      } else if (day === 6) {
+        ent.chimneys.forEach((c) => {
+          if (c.flash > 0) c.flash = Math.max(0, c.flash - dt * 3);
+        });
+      } else if (day === 7) {
+        ent.saws.forEach((s) => {
+          s.spin += s.spinSpd * dt;
+          s.x = s.bx + Math.sin(t * s.freq + s.phase) * s.amp;
+          if (s.flash > 0) s.flash = Math.max(0, s.flash - dt * 3);
+        });
+      } else if (day === 8) {
+        const punch = Math.pow(0.5 - 0.5 * Math.cos(t * 2.4), 2.2);
+        ent.pistons.forEach((p) => {
+          p.x = p.baseX - p.side * punch * p.stroke;
+          if (p.flash > 0) p.flash = Math.max(0, p.flash - dt * 3);
+        });
+      } else if (day === 9) {
+        ent.seesaw.angle = Math.sin(t * ent.seesaw.freq) * ent.seesaw.amp;
+        if (ent.seesaw.flash > 0) ent.seesaw.flash = Math.max(0, ent.seesaw.flash - dt * 3);
+      } else if (day === 10) {
+        ent.bumpers.forEach((b) => {
+          if (b.flash > 0) b.flash = Math.max(0, b.flash - dt * 3);
+        });
+      } else if (day === 11) {
+        ent.mirrors.forEach((m) => {
+          if (m.flash > 0) m.flash = Math.max(0, m.flash - dt * 3);
+        });
+      } else if (day === 14) {
+        ent.vortex.spin += 3.6 * dt;
+        if (ent.vortex.flash > 0) ent.vortex.flash = Math.max(0, ent.vortex.flash - dt * 3);
+      } else if (day === 15) {
+        ent.bioRings.forEach((br) => {
+          br.x = br.bx + Math.sin(t * 1.5 + br.phase) * 16;
+          br.y = br.by + Math.cos(t * 1.2 + br.phase) * 12;
+          if (br.flash > 0) br.flash = Math.max(0, br.flash - dt * 3);
+        });
+      } else if (day === 16) {
+        ent.bells.forEach((b) => {
+          b.swing = Math.sin(t * b.freq + b.phase) * 0.35;
+          b.x = b.bx + Math.sin(b.swing) * 14;
+          b.pulseTimer -= dt;
+          if (b.pulseTimer <= 0) {
+            b.pulseTimer = 1.65;
+            b.flash = 1;
+            if (state.running && ent.soundWaves.length < 8) {
+              ent.soundWaves.push({ x: b.x, y: b.y + 18, r: 16, maxR: Math.min(w, h) * 0.36, alpha: 0.9 });
+            }
+          }
+          if (b.flash > 0) b.flash = Math.max(0, b.flash - dt * 3);
+        });
+        for (let i = ent.soundWaves.length - 1; i >= 0; i--) {
+          const sw = ent.soundWaves[i];
+          sw.r += 165 * dt;
+          sw.alpha = Math.max(0, 1 - sw.r / sw.maxR);
+          if (sw.r >= sw.maxR) ent.soundWaves.splice(i, 1);
+        }
+      } else if (day === 17) {
+        ent.icicles.forEach((ic) => {
+          const cyc = (t * 1.45 + ic.phase) % (Math.PI * 2);
+          const drop = cyc < Math.PI ? Math.pow(Math.sin(cyc), 3) : 0;
+          ic.tipY = h * 0.26 + drop * (ic.maxY - h * 0.26);
+          if (ic.flash > 0) ic.flash = Math.max(0, ic.flash - dt * 3);
+        });
+      } else if (day === 18) {
+        ent.poleTimer += dt;
+        if (ent.poleTimer >= 2.2) {
+          ent.poleTimer = 0;
+          ent.coils.forEach((c) => {
+            c.polarity *= -1;
+            c.flash = 1;
+          });
+        }
+        ent.coils.forEach((c) => {
+          if (c.flash > 0) c.flash = Math.max(0, c.flash - dt * 3);
+        });
+      } else if (day === 20) {
+        if (ent.grate.flash > 0) ent.grate.flash = Math.max(0, ent.grate.flash - dt * 3);
+      } else if (day === 21) {
+        ent.maw.spin += 3.2 * dt;
+        if (ent.maw.flash > 0) ent.maw.flash = Math.max(0, ent.maw.flash - dt * 3);
+      } else if (day === 22) {
+        ent.ramps.forEach((rm) => {
+          if (rm.flash > 0) rm.flash = Math.max(0, rm.flash - dt * 3);
+        });
+      } else if (day === 23) {
+        ent.foldAxes.forEach((ax, idx) => {
+          ax.offsetY = Math.sin(t * 1.6 + idx * 1.5) * 18;
+          if (ax.flash > 0) ax.flash = Math.max(0, ax.flash - dt * 3);
+        });
+      } else if (day === 24) {
+        ent.supernova.spin += 1.45 * dt;
+        if (ent.supernova.flash > 0) ent.supernova.flash = Math.max(0, ent.supernova.flash - dt * 3);
+      }
+    }
+
+    function applyDoorBallInteraction(b, dt) {
+      const door = currentDoor();
+      const day = door.day;
+      const ent = state.entities;
+      const w = state.width;
+      const h = state.height;
+
+      if (door.adventCandles && ent.adventWreath) {
+        // Adventssonntage (Tag 5 = 2 Kerzen, Tag 12 = 3 Kerzen, Tag 19 = 4 Kerzen):
+        // Christbaumkugeln verdoppeln sich beim Flug durch die brennenden Kerzenflammen!
+        const candles = ent.adventWreath.candles;
+        for (let i = 0; i < candles.length; i++) {
+          const c = candles[i];
+          const dx = b.x - c.x;
+          const dy = b.y - c.flameY;
+          if (dx * dx + dy * dy < (b.r + 18) * (b.r + 18) && b.cooldown <= 0) {
+            c.flash = 1;
+            b.vy = -Math.abs(b.vy) * 1.05 - 90;
+            splitBallIntoTwo(b, c.x, c.flameY, (Math.random() - 0.5) * 0.9, -1, '#fde047');
+            break;
+          }
+        }
+        return;
+      }
+
+      if (day === 1) {
+        // 1. Die magische Schneeflocke: Berührt sie den Schneeboden, fallen zwei neue Flocken von oben herab
+        const sf = ent.snowFloor;
+        if (b.y + b.r >= sf.y) {
+          sf.flash = 1;
+          const topSpawnY = 82;
+          b.y = topSpawnY;
+          b.x = 32 + Math.random() * (w - 64);
+          b.vy = 240 + Math.random() * 90;
+          b.vx = (Math.random() - 0.5) * 180;
+          if (b.cooldown <= 0) {
+            splitBallIntoTwo(b, b.x, topSpawnY, (Math.random() - 0.5) * 0.6, 1);
+          }
+        }
+      } else if (day === 2) {
+        // 2. Zuckerstangen-Schranke
+        for (let i = 0; i < ent.prisms.length; i++) {
+          const p = ent.prisms[i];
+          const cos = Math.cos(p.angle);
+          const sin = Math.sin(p.angle);
+          const res = collideSegment(
+            b,
+            p.cx - cos * p.halfLen,
+            p.cy - sin * p.halfLen,
+            p.cx + cos * p.halfLen,
+            p.cy + sin * p.halfLen,
+            p.thick
+          );
+          if (res.hit) {
+            p.flash = 1;
+            if (b.cooldown <= 0) splitBallIntoTwo(b, res.px, res.py, res.nx, res.ny);
+          }
+        }
+      } else if (day === 3) {
+        // 3. Weihnachtsbäckerei: Stern-Plätzchenausstecher
+        for (let i = 0; i < ent.gears.length; i++) {
+          const g = ent.gears[i];
+          const dx = b.x - g.x;
+          const dy = b.y - g.y;
+          const minD = b.r + g.r;
+          const dSq = dx * dx + dy * dy;
+          if (dSq < minD * minD) {
+            const d = Math.sqrt(dSq) || 0.001;
+            const nx = dx / d;
+            const ny = dy / d;
+            b.x = g.x + nx * (minD + 0.6);
+            b.y = g.y + ny * (minD + 0.6);
+            const tang = g.speed > 0 ? 1 : -1;
+            const spd = Math.max(320, Math.hypot(b.vx, b.vy));
+            b.vx = (nx * 0.72 - ny * 0.55 * tang) * spd;
+            b.vy = (ny * 0.72 + nx * 0.55 * tang) * spd;
+            g.flash = 1;
+            if (b.cooldown <= 0) splitBallIntoTwo(b, g.x + nx * g.r, g.y + ny * g.r, nx, ny);
+          }
+        }
+      } else if (day === 4 || day === 13) {
+        // 4. Barbara-Zweig Lichtstrahl & 13. Lichterfest der Lucia
+        for (let i = 0; i < ent.curtains.length; i++) {
+          const c = ent.curtains[i];
+          const waveY = c.baseY + Math.sin(b.x * 0.018 + state.time * c.freq + c.phase) * c.amp;
+          if (Math.abs(b.y - waveY) < b.r + 7 && b.cooldown <= 0) {
+            c.flash = 1;
+            splitBallIntoTwo(b, b.x, waveY, 0, b.vy >= 0 ? 1 : -1);
+          }
+        }
+      } else if (day === 6) {
+        // 6. Nikolaus-Kamin: Backstein-Schornsteine
+        for (let i = 0; i < ent.chimneys.length; i++) {
+          const ch = ent.chimneys[i];
+          if (Math.abs(b.x - ch.x) < ch.w * 0.55 && Math.abs(b.y - ch.y) < ch.h * 0.55 && b.cooldown <= 0) {
+            b.x = ch.exitX + (Math.random() - 0.5) * 16;
+            b.y = ch.exitY;
+            b.vx = (Math.random() - 0.5) * 240;
+            b.vy = 290;
+            ch.flash = 1;
+            splitBallIntoTwo(b, b.x, b.y, 0, 1);
+          }
+        }
+      } else if (day === 7) {
+        // 7. Zuckerstangen-Mühle: Pfefferminz-Säge
+        for (let i = 0; i < ent.saws.length; i++) {
+          const s = ent.saws[i];
+          const dx = b.x - s.x;
+          const dy = b.y - s.y;
+          const minD = b.r + s.r;
+          const dSq = dx * dx + dy * dy;
+          if (dSq < minD * minD) {
+            const d = Math.sqrt(dSq) || 0.001;
+            const nx = dx / d;
+            const ny = dy / d;
+            b.x = s.x + nx * (minD + 0.6);
+            b.y = s.y + ny * (minD + 0.6);
+            const spd = Math.max(320, Math.hypot(b.vx, b.vy));
+            b.vx = (nx * 0.8 - ny * 0.45) * spd;
+            b.vy = (ny * 0.8 + nx * 0.45) * spd;
+            s.flash = 1;
+            if (b.cooldown <= 0) splitBallIntoTwo(b, s.x + nx * s.r, s.y + ny * s.r, nx, ny);
+          }
+        }
+      } else if (day === 8) {
+        // 8. Nussknacker-Theater
+        for (let i = 0; i < ent.pistons.length; i++) {
+          const p = ent.pistons[i];
+          const halfH = p.height * 0.5;
+          if (Math.abs(b.y - p.cy) <= halfH + b.r) {
+            const left = p.side < 0 ? p.x - p.width : p.x;
+            const right = p.side < 0 ? p.x : p.x + p.width;
+            if (b.x + b.r > left && b.x - b.r < right) {
+              const nx = p.side < 0 ? 1 : -1;
+              b.x = p.side < 0 ? right + b.r + 0.6 : left - b.r - 0.6;
+              b.vx = nx * Math.max(310, Math.abs(b.vx) * 1.05);
+              p.flash = 1;
+              if (b.cooldown <= 0) splitBallIntoTwo(b, p.x, b.y, nx, (Math.random() - 0.5) * 0.6);
+            }
+          }
+        }
+      } else if (day === 9) {
+        // 9. Wichtel-Packstation: Schlittenkufen-Wippe
+        const sw = ent.seesaw;
+        const cos = Math.cos(sw.angle);
+        const sin = Math.sin(sw.angle);
+        const res = collideSegment(
+          b,
+          sw.cx - cos * sw.halfLen,
+          sw.cy - sin * sw.halfLen,
+          sw.cx + cos * sw.halfLen,
+          sw.cy + sin * sw.halfLen,
+          14
+        );
+        if (res.hit) {
+          b.vy = -480;
+          b.vx += (res.t - 0.5) * 320;
+          b.apexArmed = true;
+          sw.flash = 1;
+        }
+        if (b.apexArmed && b.prevVy < 0 && b.vy >= 0 && b.cooldown <= 0) {
+          b.apexArmed = false;
+          splitBallIntoTwo(b, b.x, b.y, 0, -1);
+        }
+      } else if (day === 10) {
+        // 10. Winterwald der Zapfen: Christbaumkugel-Bumper
+        for (let i = 0; i < ent.bumpers.length; i++) {
+          const bmp = ent.bumpers[i];
+          const dx = b.x - bmp.x;
+          const dy = b.y - bmp.y;
+          const minD = b.r + bmp.r;
+          const dSq = dx * dx + dy * dy;
+          if (dSq < minD * minD) {
+            const d = Math.sqrt(dSq) || 0.001;
+            const nx = dx / d;
+            const ny = dy / d;
+            b.x = bmp.x + nx * (minD + 0.6);
+            b.y = bmp.y + ny * (minD + 0.6);
+            const spd = Math.max(330, Math.hypot(b.vx, b.vy) * 1.04);
+            b.vx = nx * spd;
+            b.vy = ny * spd;
+            bmp.flash = 1;
+            if (b.cooldown <= 0) splitBallIntoTwo(b, bmp.x, bmp.y, nx, ny, bmp.col);
+          }
+        }
+      } else if (day === 11) {
+        // 11. Eisspiegel-Höhle
+        for (let i = 0; i < ent.mirrors.length; i++) {
+          const m = ent.mirrors[i];
+          const res = collideSegment(b, m.x1, m.y1, m.x2, m.y2, 8, 1.04);
+          if (res.hit) {
+            m.flash = 1;
+            if (b.cooldown <= 0) splitBallIntoTwo(b, res.px, res.py, res.nx, res.ny);
+          }
+        }
+      } else if (day === 14) {
+        // 14. Schneekugel am Fenster
+        const vxObj = ent.vortex;
+        const dx = vxObj.x - b.x;
+        const dy = vxObj.y - b.y;
+        const dSq = dx * dx + dy * dy;
+        if (dSq > 4 && dSq < vxObj.pullR * vxObj.pullR) {
+          const d = Math.sqrt(dSq);
+          const nx = dx / d;
+          const ny = dy / d;
+          const pull = (1 - d / vxObj.pullR) * 290;
+          b.vx += (nx * pull - ny * 210) * dt;
+          b.vy += (ny * pull + nx * 210) * dt;
+        }
+        const coreHit = b.r + vxObj.coreR;
+        if (dSq < coreHit * coreHit && b.cooldown <= 0) {
+          const outA = Math.random() * Math.PI * 2;
+          const nx = Math.cos(outA);
+          const ny = Math.sin(outA);
+          b.x = vxObj.x + nx * (coreHit + 3);
+          b.y = vxObj.y + ny * (coreHit + 3);
+          b.vx = nx * 410;
+          b.vy = ny * 410;
+          vxObj.flash = 1;
+          splitBallIntoTwo(b, vxObj.x, vxObj.y, nx, ny);
+        }
+      } else if (day === 15) {
+        // 15. Mistelzweig-Ballsaal: Adventskranz-Ringe
+        for (let i = 0; i < ent.bioRings.length; i++) {
+          const br = ent.bioRings[i];
+          const d = Math.hypot(b.x - br.x, b.y - br.y);
+          if (Math.abs(d - br.r) < b.r + 7 && b.cooldown <= 0) {
+            br.flash = 1;
+            const nx = (b.x - br.x) / (d || 1);
+            const ny = (b.y - br.y) / (d || 1);
+            splitBallIntoTwo(b, b.x, b.y, nx, ny);
+          }
+        }
+      } else if (day === 16) {
+        // 16. Glockenturm zur Dämmerung
+        for (let i = 0; i < ent.soundWaves.length; i++) {
+          const sw = ent.soundWaves[i];
+          const d = Math.hypot(b.x - sw.x, b.y - sw.y);
+          if (Math.abs(d - sw.r) < b.r + 6 && b.cooldown <= 0) {
+            const nx = (b.x - sw.x) / (d || 1);
+            const ny = (b.y - sw.y) / (d || 1);
+            splitBallIntoTwo(b, b.x, b.y, nx, ny);
+            break;
+          }
+        }
+      } else if (day === 17) {
+        // 17. Eiszapfen-Vorhang
+        for (let i = 0; i < ent.icicles.length; i++) {
+          const ic = ent.icicles[i];
+          if (Math.abs(b.x - ic.x) < b.r + 12 && b.y + b.r >= ic.tipY - 14 && b.y - b.r <= ic.tipY + 6) {
+            const nx = b.x < ic.x ? -1 : 1;
+            b.x = ic.x + nx * (b.r + 13);
+            b.vx = nx * 340;
+            b.vy = -260;
+            ic.flash = 1;
+            if (b.cooldown <= 0) splitBallIntoTwo(b, ic.x, ic.tipY, nx, -0.5);
+          }
+        }
+      } else if (day === 18) {
+        // 18. Nordpol-Kompass
+        for (let i = 0; i < ent.coils.length; i++) {
+          const c = ent.coils[i];
+          const dx = c.x - b.x;
+          const dy = c.y - b.y;
+          const dSq = dx * dx + dy * dy;
+          if (dSq > 16) {
+            const d = Math.sqrt(dSq);
+            const force = (c.polarity * 19000) / Math.max(2400, dSq);
+            b.vx += (dx / d) * force * dt;
+            b.vy += (dy / d) * force * dt;
+          }
+          if (dSq < (b.r + c.r) * (b.r + c.r)) {
+            const d = Math.sqrt(dSq) || 0.001;
+            const nx = -dx / d;
+            const ny = -dy / d;
+            b.x = c.x + nx * (b.r + c.r + 1);
+            b.y = c.y + ny * (b.r + c.r + 1);
+            b.vx = nx * 360;
+            b.vy = ny * 360;
+            c.flash = 1;
+            if (b.cooldown <= 0) splitBallIntoTwo(b, c.x, c.y, nx, ny);
+          }
+        }
+      } else if (day === 20) {
+        // 20. Kaminfeuer & Holzscheite
+        b.vy -= 210 * dt;
+        const gy = ent.grate.y;
+        if (Math.abs(b.y - gy) < b.r + 6 && b.cooldown <= 0) {
+          ent.grate.flash = 1;
+          splitBallIntoTwo(b, b.x, gy, (Math.random() - 0.5) * 0.8, b.vy >= 0 ? 1 : -1);
+        }
+      } else if (day === 21) {
+        // 21. Santas Wundersack
+        const maw = ent.maw;
+        const dx = maw.x - b.x;
+        const dy = maw.y - b.y;
+        const dSq = dx * dx + dy * dy;
+        if (dSq > 4 && dSq < maw.pullR * maw.pullR) {
+          const d = Math.sqrt(dSq);
+          const nx = dx / d;
+          const ny = dy / d;
+          b.vx += (nx * 320 - ny * 160) * dt;
+          b.vy += (ny * 320 + nx * 160) * dt;
+        }
+        const swallow = b.r + maw.r;
+        if (dSq < swallow * swallow && b.cooldown <= 0) {
+          const fromLeft = Math.random() > 0.5;
+          b.x = fromLeft ? 26 : w - 26;
+          b.y = h * (0.24 + Math.random() * 0.52);
+          b.vx = (fromLeft ? 1 : -1) * 330;
+          b.vy = (Math.random() - 0.5) * 220;
+          maw.flash = 1;
+          splitBallIntoTwo(b, b.x, b.y, fromLeft ? 1 : -1, 0);
+        }
+      } else if (day === 22) {
+        // 22. Rentierschlitten-Schanze
+        for (let i = 0; i < ent.ramps.length; i++) {
+          const rm = ent.ramps[i];
+          const res = collideSegment(b, rm.x1, rm.y1, rm.x2, rm.y2, 10, 1.05);
+          if (res.hit) {
+            b.vx += rm.dir * 140;
+            b.vy = -340;
+            rm.flash = 1;
+            if (b.cooldown <= 0) splitBallIntoTwo(b, rm.x2, rm.y2, rm.dir, -0.8);
+          }
+        }
+      } else if (day === 23) {
+        // 23. Geschenkpapier-Werkstatt
+        for (let i = 0; i < ent.foldAxes.length; i++) {
+          const ax = ent.foldAxes[i];
+          const oy = ax.offsetY || 0;
+          const res = collideSegment(b, ax.x1, ax.y1 + oy, ax.x2, ax.y2 + oy, 7);
+          if (res.hit) {
+            ax.flash = 1;
+            if (b.cooldown <= 0) splitBallIntoTwo(b, res.px, res.py, res.nx, res.ny);
+          }
+        }
+      } else if (day === 24) {
+        // 24. Stern von Bethlehem
+        const sn = ent.supernova;
+        const dx = b.x - sn.cx;
+        const dy = b.y - sn.cy;
+        const d = Math.hypot(dx, dy) || 0.001;
+        const nx = dx / d;
+        const ny = dy / d;
+
+        if (d < b.r + sn.starR) {
+          b.x = sn.cx + nx * (b.r + sn.starR + 0.6);
+          b.y = sn.cy + ny * (b.r + sn.starR + 0.6);
+          b.vx = nx * 420;
+          b.vy = ny * 420;
+          sn.flash = 1;
+          if (b.cooldown <= 0) splitBallIntoTwo(b, sn.cx + nx * sn.starR, sn.cy + ny * sn.starR, nx, ny);
+        }
+
+        if (Math.abs(d - sn.orbitR) < b.r + 6 && b.cooldown <= 0) {
+          const ang = Math.atan2(dy, dx) - sn.spin;
+          const sector = Math.sin(ang * 4);
+          if (sector > 0.35) {
+            sn.flash = 0.8;
+            splitBallIntoTwo(b, b.x, b.y, nx, ny);
+          }
+        }
+      }
+    }
+
+    function stepSimulation(dt) {
+      state.time += dt;
+      updateDoorMechanics(dt);
+
+      const w = state.width;
+      const h = state.height;
+      const pad = 12;
+      const topPad = pad + 58;
+      const minSpd = 235;
+      const maxSpd = 610;
+
+      for (let i = 0; i < state.balls.length; i++) {
+        const b = state.balls[i];
+        b.prevVy = b.vy;
+        if (b.cooldown > 0) b.cooldown -= dt;
+        if (b.popScale < 1) {
+          b.popScale = Math.min(1, b.popScale + dt * 5.5);
+        } else if (b.popScale > 1) {
+          b.popScale = Math.max(1, b.popScale - dt * 2.5);
+        }
+
+        // Schwerkraft (bei Tag 20 übernimmt die Kaminfeuer-Thermik)
+        if (currentDoor().day !== 20) {
+          b.vy += 125 * dt;
+        }
+
+        const spd = Math.hypot(b.vx, b.vy) || 1;
+        if (spd > maxSpd) {
+          b.vx = (b.vx / spd) * maxSpd;
+          b.vy = (b.vy / spd) * maxSpd;
+        } else if (spd < minSpd) {
+          b.vx = (b.vx / spd) * minSpd;
+          b.vy = (b.vy / spd) * minSpd;
+        }
+
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.rot += b.vRot * dt;
+
+        // Elastische Außenwände inkl. Drehimpuls-Änderung
+        if (b.x - b.r < pad) {
+          b.x = pad + b.r;
+          b.vx = Math.abs(b.vx);
+          b.vRot = -b.vy * 0.014;
+        } else if (b.x + b.r > w - pad) {
+          b.x = w - pad - b.r;
+          b.vx = -Math.abs(b.vx);
+          b.vRot = b.vy * 0.014;
+        }
+
+        if (b.y - b.r < topPad) {
+          b.y = topPad + b.r;
+          b.vy = Math.abs(b.vy);
+          b.vRot = b.vx * 0.014;
+        } else if (b.y + b.r > h - pad) {
+          b.y = h - pad - b.r;
+          b.vy = -Math.abs(b.vy);
+          b.vRot = -b.vx * 0.014;
+        }
+
+        applyDoorBallInteraction(b, dt);
+      }
+
+      // Leichte Objekt-zu-Objekt-Abstoßung bei <= 260 Gegenständen für lebendiges Gewusel
+      if (state.balls.length > 1 && state.balls.length <= 260) {
+        const balls = state.balls;
+        for (let i = 0; i < balls.length; i++) {
+          const a = balls[i];
+          for (let j = i + 1; j < balls.length; j++) {
+            const c = balls[j];
+            const dx = c.x - a.x;
+            const dy = c.y - a.y;
+            const minD = (a.r + c.r) * 0.85;
+            const dSq = dx * dx + dy * dy;
+            if (dSq > 0.001 && dSq < minD * minD) {
+              const d = Math.sqrt(dSq);
+              const nx = dx / d;
+              const ny = dy / d;
+              const push = (minD - d) * 0.35;
+              a.x -= nx * push;
+              a.y -= ny * push;
+              c.x += nx * push;
+              c.y += ny * push;
+            }
+          }
+        }
+      }
+
+      // Effektringe & Funken aktualisieren
+      for (let i = state.rings.length - 1; i >= 0; i--) {
+        const rg = state.rings[i];
+        rg.r += 145 * dt;
+        rg.alpha -= 2.2 * dt;
+        if (rg.alpha <= 0 || rg.r >= rg.maxR) state.rings.splice(i, 1);
+      }
+
+      for (let i = state.sparks.length - 1; i >= 0; i--) {
+        const sp = state.sparks[i];
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.life -= 2.6 * dt;
+        if (sp.life <= 0) state.sparks.splice(i, 1);
+      }
+
+      updateCounterUI(state.balls.length);
+    }
+
+    // =========================================================================
+    // 7. 24 EIGENE HINTERGRUND-DESIGNS & MECHANIK-RENDERER
+    // =========================================================================
+    function renderBackgroundAndTheme(door) {
+      const w = state.width;
+      const h = state.height;
+      const t = state.time;
+
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, door.bgTop);
+      grad.addColorStop(1, door.bgBot);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Themenspezifische Hintergrund-Muster & animierte Details für jedes Türchen
+      if (door.pattern === 'livingroom') {
+        // Gemütliches Wohnzimmer (nur 5., 12. und 19. Dezember) mit warmem Kerzenschein, Fenster & Tannenbaum
+        const glow = ctx.createRadialGradient(w * 0.5, h * 0.72, 20, w * 0.5, h * 0.72, w * 0.65);
+        glow.addColorStop(0, 'rgba(251, 191, 36, 0.24)');
+        glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        ctx.strokeStyle = 'rgba(253, 230, 138, 0.28)';
+        ctx.lineWidth = 3;
+        ctx.fillRect(w * 0.12, h * 0.14, w * 0.26, h * 0.22);
+        ctx.strokeRect(w * 0.12, h * 0.14, w * 0.26, h * 0.22);
+        ctx.beginPath();
+        ctx.moveTo(w * 0.25, h * 0.14);
+        ctx.lineTo(w * 0.25, h * 0.36);
+        ctx.moveTo(w * 0.12, h * 0.25);
+        ctx.lineTo(w * 0.38, h * 0.25);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(20, 83, 45, 0.48)';
+        for (let tier = 0; tier < 3; tier++) {
+          const ty = h * (0.18 + tier * 0.13);
+          const by = ty + h * 0.18;
+          const hw = w * (0.11 + tier * 0.06);
+          ctx.beginPath();
+          ctx.moveTo(w * 0.76, ty);
+          ctx.lineTo(w * 0.76 + hw, by);
+          ctx.lineTo(w * 0.76 - hw, by);
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else if (door.pattern === 'snowfloor') {
+        // Sternenhimmel + wogendes Nordlicht + leuchtender Vollmond für Tag 1
+        const aur = ctx.createLinearGradient(0, h * 0.12, w, h * 0.44);
+        aur.addColorStop(0, 'rgba(56, 189, 248, 0.18)');
+        aur.addColorStop(0.5, 'rgba(52, 211, 153, 0.15)');
+        aur.addColorStop(1, 'rgba(129, 140, 248, 0.10)');
+        ctx.fillStyle = aur;
+        ctx.beginPath();
+        ctx.moveTo(12, h * 0.34);
+        for (let x = 12; x <= w - 12; x += 24) {
+          ctx.lineTo(x, h * 0.24 + Math.sin(x * 0.025 + t * 1.8) * 26);
+        }
+        ctx.lineTo(w - 12, h * 0.45);
+        ctx.lineTo(12, h * 0.45);
+        ctx.closePath();
+        ctx.fill();
+
+        const moonGlow = ctx.createRadialGradient(w * 0.78, h * 0.18, 6, w * 0.78, h * 0.18, 66);
+        moonGlow.addColorStop(0, 'rgba(254, 249, 195, 0.9)');
+        moonGlow.addColorStop(0.4, 'rgba(224, 242, 254, 0.24)');
+        moonGlow.addColorStop(1, 'rgba(224, 242, 254, 0)');
+        ctx.fillStyle = moonGlow;
+        ctx.beginPath();
+        ctx.arc(w * 0.78, h * 0.18, 66, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (door.pattern === 'bakery') {
+        // Warme Backstube: Backblech-Linien & wirbelnder Mehlstaub
+        ctx.strokeStyle = 'rgba(253, 230, 138, 0.07)';
+        ctx.lineWidth = 1;
+        for (let y = 70; y < h - 40; y += 44) {
+          ctx.beginPath();
+          ctx.moveTo(20, y);
+          ctx.lineTo(w - 20, y);
+          ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(255, 251, 235, 0.22)';
+        for (let i = 0; i < 28; i++) {
+          const d = state.bgDecor[i];
+          if (d) {
+            ctx.beginPath();
+            ctx.arc((d.x + Math.sin(t + d.phase) * 14 + w) % w, (d.y + t * 12) % h, 1.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      } else if (door.pattern === 'wintergarden') {
+        // Wintergarten mit Bogenfenster, Kristallvase & Lichtstrahl für Tag 4
+        const rayGrad = ctx.createLinearGradient(w * 0.5, h * 0.14, w * 0.5, h * 0.85);
+        rayGrad.addColorStop(0, 'rgba(251, 207, 232, 0.15)');
+        rayGrad.addColorStop(1, 'rgba(244, 114, 182, 0)');
+        ctx.fillStyle = rayGrad;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.34, h * 0.16);
+        ctx.lineTo(w * 0.66, h * 0.16);
+        ctx.lineTo(w * 0.78, h * 0.86);
+        ctx.lineTo(w * 0.22, h * 0.86);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(244, 114, 182, 0.18)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(w * 0.5, h * 0.34, w * 0.36, Math.PI, 0);
+        ctx.lineTo(w * 0.86, h * 0.82);
+        ctx.moveTo(w * 0.14, h * 0.34);
+        ctx.lineTo(w * 0.14, h * 0.82);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(244, 114, 182, 0.18)';
+        ctx.strokeStyle = 'rgba(251, 207, 232, 0.38)';
+        ctx.beginPath();
+        ctx.moveTo(w * 0.44, h - 22);
+        ctx.lineTo(w * 0.56, h - 22);
+        ctx.lineTo(w * 0.53, h - 78);
+        ctx.lineTo(w * 0.47, h - 78);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (door.pattern === 'rooftop') {
+        // Verschneite Dach-Silhouetten + beleuchtete Fenster für Nikolaus-Nacht
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.beginPath();
+        ctx.moveTo(12, h - 12);
+        ctx.lineTo(12, h * 0.78);
+        ctx.lineTo(w * 0.28, h * 0.69);
+        ctx.lineTo(w * 0.50, h * 0.77);
+        ctx.lineTo(w * 0.72, h * 0.69);
+        ctx.lineTo(w - 12, h * 0.78);
+        ctx.lineTo(w - 12, h - 12);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.28)';
+        ctx.fillRect(w * 0.45, h * 0.81, w * 0.10, h * 0.08);
+      } else if (door.pattern === 'velvet') {
+        // Königlicher Theatervorhang & Scheinwerfer-Kegel für Tag 8
+        const spot = ctx.createRadialGradient(w * 0.5, h * 0.25, 10, w * 0.5, h * 0.55, w * 0.62);
+        spot.addColorStop(0, 'rgba(254, 240, 138, 0.16)');
+        spot.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        ctx.fillStyle = spot;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.fillStyle = 'rgba(153, 27, 27, 0.32)';
+        ctx.beginPath();
+        ctx.moveTo(12, 12);
+        ctx.quadraticCurveTo(w * 0.24, h * 0.45, 12, h - 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(w - 12, 12);
+        ctx.quadraticCurveTo(w * 0.76, h * 0.45, w - 12, h - 12);
+        ctx.closePath();
+        ctx.fill();
+      } else if (door.pattern === 'workshop') {
+        // Wichtel-Werkstatt: rot-weiße Zuckerstangen-Werkbank unten
+        ctx.fillStyle = 'rgba(22, 101, 52, 0.26)';
+        ctx.fillRect(14, h * 0.80, w - 28, h * 0.18);
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.22)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(18, h * 0.82, w - 36, h * 0.14);
+      } else if (door.pattern === 'cathedral') {
+        // Kirchturm-Buntglasbogen & Dämmerungs-Goldschein für Tag 16
+        const catGlow = ctx.createRadialGradient(w * 0.5, h * 0.42, 12, w * 0.5, h * 0.42, w * 0.52);
+        catGlow.addColorStop(0, 'rgba(250, 204, 21, 0.16)');
+        catGlow.addColorStop(1, 'rgba(250, 204, 21, 0)');
+        ctx.fillStyle = catGlow;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.22)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(w * 0.5, h * 0.38, w * 0.32, Math.PI, 0);
+        ctx.lineTo(w * 0.82, h * 0.82);
+        ctx.lineTo(w * 0.18, h * 0.82);
+        ctx.closePath();
+        ctx.stroke();
+      } else if (door.pattern === 'fireplace') {
+        // Kaminfeuer-Glut & aufsteigende Funken am unteren Rand für Tag 20
+        const fireGlow = ctx.createRadialGradient(w * 0.5, h * 0.90, 12, w * 0.5, h * 0.90, w * 0.62);
+        fireGlow.addColorStop(0, 'rgba(251, 146, 60, 0.42)');
+        fireGlow.addColorStop(0.55, 'rgba(220, 38, 38, 0.18)');
+        fireGlow.addColorStop(1, 'rgba(220, 38, 38, 0)');
+        ctx.fillStyle = fireGlow;
+        ctx.fillRect(0, h * 0.42, w, h * 0.58);
+
+        for (let i = 0; i < 18; i++) {
+          const d = state.bgDecor[i];
+          if (d) {
+            const fy = h - ((t * 55 + d.y) % (h * 0.55));
+            const fx = d.x + Math.sin(t * 4 + d.phase) * 12;
+            ctx.fillStyle = 'rgba(253, 224, 71, 0.45)';
+            ctx.beginPath();
+            ctx.arc(fx, fy, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      } else if (door.pattern === 'ballroom') {
+        // Goldener Kronleuchter-Schimmer & Tanzsaal-Lichter für Tag 15
+        const chand = ctx.createRadialGradient(w * 0.5, h * 0.18, 10, w * 0.5, h * 0.18, w * 0.52);
+        chand.addColorStop(0, 'rgba(254, 240, 138, 0.25)');
+        chand.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        ctx.fillStyle = chand;
+        ctx.fillRect(0, 0, w, h * 0.65);
+      } else if (door.pattern === 'alpine') {
+        // Verschneite Berggipfel & Mondschein für Tag 22
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.11)';
+        ctx.beginPath();
+        ctx.moveTo(12, h - 12);
+        ctx.lineTo(w * 0.26, h * 0.44);
+        ctx.lineTo(w * 0.52, h * 0.66);
+        ctx.lineTo(w * 0.78, h * 0.40);
+        ctx.lineTo(w - 12, h - 12);
+        ctx.closePath();
+        ctx.fill();
+      } else if (door.pattern === 'candyland') {
+        // Diagonale Bonbon-Streifen im Hintergrund
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+        ctx.lineWidth = 18;
+        for (let offset = -h; offset < w + h; offset += 72) {
+          ctx.beginPath();
+          ctx.moveTo(offset, 0);
+          ctx.lineTo(offset + h * 0.5, h);
+          ctx.stroke();
+        }
+      } else if (door.pattern === 'pine') {
+        // Stilisierte Tannen-Silhouette & Lichter im Hintergrund für Tag 10
+        ctx.fillStyle = 'rgba(22, 101, 52, 0.28)';
+        for (let tier = 0; tier < 3; tier++) {
+          const topY = h * (0.20 + tier * 0.16);
+          const botY = topY + h * 0.24;
+          const halfW = w * (0.20 + tier * 0.11);
+          ctx.beginPath();
+          ctx.moveTo(w * 0.5, topY);
+          ctx.lineTo(w * 0.5 + halfW, botY);
+          ctx.lineTo(w * 0.5 - halfW, botY);
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else if (door.pattern === 'synthwave') {
+        ctx.strokeStyle = 'rgba(232, 121, 249, 0.12)';
+        ctx.lineWidth = 1;
+        for (let y = h * 0.5; y < h; y += 32) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+      } else if (door.pattern === 'washi') {
+        // Feine Washi-Papierfasern + rote Sonne für Tag 23
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.10)';
+        ctx.beginPath();
+        ctx.arc(w * 0.5, h * 0.28, Math.min(w, h) * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (door.pattern === 'space' || door.pattern === 'fireworks' || door.pattern === 'supernova') {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+        for (let i = 0; i < state.bgDecor.length; i++) {
+          const d = state.bgDecor[i];
+          const alpha = 0.25 + 0.6 * (0.5 + 0.5 * Math.sin(t * 2.5 + d.phase));
+          ctx.globalAlpha = alpha;
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.r * 0.9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Dezenter Innenrahmen
+      ctx.strokeStyle = door.lightBg ? 'rgba(28, 25, 23, 0.14)' : 'rgba(255, 255, 255, 0.08)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(12, 12, w - 24, h - 24);
+    }
+
+    function renderDoorMechanics() {
+      const door = currentDoor();
+      const day = door.day;
+      const ent = state.entities;
+      const w = state.width;
+      const h = state.height;
+
+      if (door.adventCandles && ent.adventWreath) {
+        // Wohnzimmer-Holztisch, grüner Adventskranz und 2, 3 oder 4 brennende Kerzen!
+        const wr = ent.adventWreath;
+        const ty = wr.tableY;
+
+        // Holztisch-Platte unten
+        ctx.fillStyle = '#5c2d16';
+        ctx.fillRect(14, ty, w - 28, h - ty - 14);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(14, ty, w - 28, 12);
+
+        // Grüner Tannenkranz auf dem Tisch
+        ctx.fillStyle = '#14532d';
+        ctx.strokeStyle = '#16a34a';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(w * 0.5, ty - 4, w * 0.38, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Rote Schleifen & Beeren am Adventskranz
+        ctx.fillStyle = '#ef4444';
+        for (let k = 0; k < 7; k++) {
+          const bx = w * (0.18 + k * 0.106);
+          ctx.beginPath();
+          ctx.arc(bx, ty - 2 + (k % 2 === 0 ? -4 : 4), 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Die brennenden Adventskerzen (2, 3 oder 4 Stück)
+        wr.candles.forEach((c) => {
+          // Kerzenkörper
+          ctx.fillStyle = '#dc2626';
+          ctx.strokeStyle = '#fde68a';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(c.x - 10, c.baseY - c.h, 20, c.h, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          // Docht
+          ctx.strokeStyle = '#1c1917';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(c.x, c.baseY - c.h);
+          ctx.lineTo(c.x, c.baseY - c.h - 6);
+          ctx.stroke();
+
+          // Flackernde Kerzenflamme + Lichtschein
+          const sway = Math.sin(state.time * 9 + c.flicker) * 2.5;
+          const glowR = c.flash > 0.1 ? 38 : 26;
+          const fg = ctx.createRadialGradient(c.x + sway, c.flameY, 2, c.x + sway, c.flameY, glowR);
+          fg.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+          fg.addColorStop(0.5, 'rgba(249, 115, 22, 0.45)');
+          fg.addColorStop(1, 'rgba(249, 115, 22, 0)');
+          ctx.fillStyle = fg;
+          ctx.beginPath();
+          ctx.arc(c.x + sway, c.flameY, glowR, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = c.flash > 0.1 ? '#ffffff' : '#fde047';
+          ctx.beginPath();
+          ctx.ellipse(c.x + sway, c.flameY, 6.5, 12, sway * 0.04, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        return;
+      }
+
+      if (day === 1) {
+        // 1. Verschneiter Mondlicht-Boden
+        const sf = ent.snowFloor;
+        ctx.fillStyle = sf.flash > 0.1 ? '#ffffff' : '#e0f2fe';
+        ctx.beginPath();
+        ctx.moveTo(14, sf.y);
+        for (let x = 14; x <= w - 14; x += 24) {
+          ctx.lineTo(x, sf.y + Math.sin(x * 0.03) * 4);
+        }
+        ctx.lineTo(w - 14, h - 14);
+        ctx.lineTo(14, h - 14);
+        ctx.closePath();
+        ctx.fill();
+      } else if (day === 2) {
+        // 2. Zuckerstangen-Schranken mit Goldkappen
+        ent.prisms.forEach((p) => {
+          ctx.save();
+          ctx.translate(p.cx, p.cy);
+          ctx.rotate(p.angle);
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.roundRect(-p.halfLen, -p.thick * 0.5, p.halfLen * 2, p.thick, 8);
+          ctx.fill();
+          ctx.fillStyle = p.flash > 0.1 ? '#fde047' : '#e11d48';
+          for (let x = -p.halfLen + 10; x < p.halfLen - 10; x += 24) {
+            ctx.fillRect(x, -p.thick * 0.5, 11, p.thick);
+          }
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath();
+          ctx.arc(-p.halfLen, 0, p.thick * 0.56, 0, Math.PI * 2);
+          ctx.arc(p.halfLen, 0, p.thick * 0.56, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      } else if (day === 3) {
+        // 3. Weihnachtsbäckerei: Stern-Plätzchenausstecher
+        ent.gears.forEach((g) => {
+          ctx.save();
+          ctx.translate(g.x, g.y);
+          ctx.rotate(g.angle);
+          ctx.fillStyle = g.flash > 0.1 ? 'rgba(254, 240, 138, 0.35)' : 'rgba(251, 191, 36, 0.12)';
+          ctx.strokeStyle = g.flash > 0.1 ? '#ffffff' : '#facc15';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          const pts = 8;
+          for (let i = 0; i < pts * 2; i++) {
+            const rad = i % 2 === 0 ? g.r + 6 : g.r * 0.56;
+            const a = (Math.PI * i) / pts;
+            if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+            else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        });
+      } else if (day === 4 || day === 13) {
+        // 4. Barbara-Zweig Lichtstrahl & 13. Lichterfest der Lucia
+        const bulbCols = day === 4
+          ? ['#fbcfe8', '#f472b6', '#fda4af', '#fef08a']
+          : ['#ef4444', '#facc15', '#34d399', '#38bdf8', '#f472b6'];
+        ent.curtains.forEach((c, idx) => {
+          ctx.strokeStyle = c.flash > 0.1 ? '#ffffff' : day === 4 ? '#f472b6' : '#14532d';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          for (let x = 16; x <= w - 16; x += 12) {
+            const y = c.baseY + Math.sin(x * 0.018 + state.time * c.freq + c.phase) * c.amp;
+            if (x === 16) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          let bulbIdx = idx;
+          for (let x = 24; x <= w - 24; x += 34) {
+            const y = c.baseY + Math.sin(x * 0.018 + state.time * c.freq + c.phase) * c.amp;
+            ctx.fillStyle = c.flash > 0.1 ? '#ffffff' : bulbCols[bulbIdx % bulbCols.length];
+            ctx.beginPath();
+            ctx.arc(x, y + 5, 5, 0, Math.PI * 2);
+            ctx.fill();
+            bulbIdx++;
+          }
+        });
+      } else if (day === 6) {
+        // 6. Nikolaus-Kamin: Verschneite Backstein-Schornsteine
+        ent.chimneys.forEach((ch) => {
+          ctx.fillStyle = ch.flash > 0.1 ? '#fca5a5' : '#991b1b';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.roundRect(ch.x - ch.w * 0.5, ch.y - ch.h * 0.5, ch.w, ch.h, 5);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.roundRect(ch.x - ch.w * 0.56, ch.y - ch.h * 0.5 - 4, ch.w * 1.12, 9, 4);
+          ctx.fill();
+
+          ctx.strokeStyle = '#22c55e';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(ch.exitX, ch.exitY, 17, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.arc(ch.exitX, ch.exitY - 17, 4, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else if (day === 7) {
+        // 7. Zuckerstangen-Mühle: Pfefferminz-Bonbon-Säge
+        ent.saws.forEach((s) => {
+          ctx.save();
+          ctx.translate(s.x, s.y);
+          ctx.rotate(s.spin);
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = s.flash > 0.1 ? '#fde047' : '#ef4444';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          const teeth = 14;
+          for (let i = 0; i < teeth; i++) {
+            const a0 = (Math.PI * 2 * i) / teeth;
+            const a1 = a0 + Math.PI / teeth;
+            const rOut = s.r + 6;
+            const rIn = s.r - 3;
+            if (i === 0) ctx.moveTo(Math.cos(a0) * rOut, Math.sin(a0) * rOut);
+            else ctx.lineTo(Math.cos(a0) * rOut, Math.sin(a0) * rOut);
+            ctx.lineTo(Math.cos(a1) * rIn, Math.sin(a1) * rIn);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = s.flash > 0.1 ? '#facc15' : '#e11d48';
+          for (let k = 0; k < 6; k++) {
+            const a = (Math.PI * k) / 3;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.arc(0, 0, s.r * 0.85, a, a + 0.45);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        });
+      } else if (day === 8) {
+        // 8. Nussknacker-Theater
+        ent.pistons.forEach((p) => {
+          const left = p.side < 0 ? p.x - p.width : p.x;
+          const halfH = p.height * 0.5;
+          ctx.fillStyle = p.flash > 0.1 ? '#fde68a' : '#991b1b';
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.roundRect(left, p.cy - halfH, p.width, p.height, 8);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#fef3c7';
+          const toothX = p.side < 0 ? p.x - 7 : p.x;
+          for (let ty = p.cy - halfH + 6; ty < p.cy + halfH - 8; ty += 12) {
+            ctx.fillRect(toothX, ty, 7, 8);
+          }
+          ctx.fillStyle = '#facc15';
+          const cuffX = p.side < 0 ? p.x - 18 : p.x + 10;
+          ctx.fillRect(cuffX, p.cy - halfH + 3, 6, p.height - 6);
+        });
+      } else if (day === 9) {
+        // 9. Wichtel-Packstation: Goldene Schlittenkufe
+        const sw = ent.seesaw;
+        ctx.save();
+        ctx.translate(sw.cx, sw.cy);
+        ctx.rotate(sw.angle);
+        ctx.strokeStyle = sw.flash > 0.1 ? '#ffffff' : '#facc15';
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-sw.halfLen, 0);
+        ctx.lineTo(sw.halfLen, 0);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(-sw.halfLen, -9, 9, Math.PI * 0.5, Math.PI * 1.65);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(sw.halfLen, -9, 9, -Math.PI * 0.65, Math.PI * 0.5);
+        ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(0, 0, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (day === 10) {
+        // 10. Winterwald der Zapfen: Christbaumkugel-Bumper
+        ctx.strokeStyle = 'rgba(74, 222, 128, 0.25)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.5, h * 0.24);
+        ctx.lineTo(w * 0.84, h * 0.75);
+        ctx.lineTo(w * 0.16, h * 0.75);
+        ctx.closePath();
+        ctx.stroke();
+
+        ent.bumpers.forEach((bmp) => {
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(bmp.x - 5, bmp.y - bmp.r - 5, 10, 6);
+          ctx.fillStyle = bmp.flash > 0.1 ? '#ffffff' : bmp.col;
+          ctx.beginPath();
+          ctx.arc(bmp.x, bmp.y, bmp.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.6)';
+          ctx.beginPath();
+          ctx.arc(bmp.x - bmp.r * 0.3, bmp.y - bmp.r * 0.3, bmp.r * 0.24, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else if (day === 11) {
+        // 11. Eisspiegel-Höhle
+        ent.mirrors.forEach((m) => {
+          ctx.strokeStyle = m.flash > 0.1 ? '#ffffff' : '#7dd3fc';
+          ctx.lineWidth = 6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(m.x1, m.y1);
+          ctx.lineTo(m.x2, m.y2);
+          ctx.stroke();
+
+          ctx.fillStyle = '#e0f2fe';
+          ctx.beginPath();
+          ctx.arc(m.x1, m.y1, 5, 0, Math.PI * 2);
+          ctx.arc(m.x2, m.y2, 5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else if (day === 14) {
+        // 14. Schneekugel am Fenster
+        const vx = ent.vortex;
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.32)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(vx.x, vx.y, vx.pullR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#78350f';
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(vx.x - vx.pullR * 0.58, vx.y + vx.pullR - 6, vx.pullR * 1.16, 18, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = vx.flash > 0.1 ? '#ffffff' : '#bae6fd';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(vx.x, vx.y, vx.coreR, vx.spin, vx.spin + Math.PI * 1.65);
+        ctx.stroke();
+      } else if (day === 15) {
+        // 15. Mistelzweig-Ballsaal: Adventskranz-Ringe
+        ent.bioRings.forEach((br) => {
+          ctx.strokeStyle = br.flash > 0.1 ? '#ffffff' : '#16a34a';
+          ctx.lineWidth = 7;
+          ctx.beginPath();
+          ctx.arc(br.x, br.y, br.r, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = '#ef4444';
+          for (let k = 0; k < 6; k++) {
+            const a = (Math.PI * k) / 3 + state.time * 0.6;
+            ctx.beginPath();
+            ctx.arc(br.x + Math.cos(a) * br.r, br.y + Math.sin(a) * br.r, 3.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+      } else if (day === 16) {
+        // 16. Glockenturm zur Dämmerung
+        ent.bells.forEach((b) => {
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.rotate(b.swing);
+          ctx.fillStyle = '#b45309';
+          ctx.beginPath();
+          ctx.arc(0, 19, 5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = b.flash > 0.1 ? '#ffffff' : '#facc15';
+          ctx.beginPath();
+          ctx.arc(0, 0, 18, Math.PI, 0);
+          ctx.lineTo(23, 18);
+          ctx.lineTo(-23, 18);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.arc(0, -18, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+        ent.soundWaves.forEach((sw) => {
+          ctx.strokeStyle = `rgba(253, 224, 71, ${sw.alpha})`;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+      } else if (day === 17) {
+        // 17. Eiszapfen-Vorhang
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(14, 68, w - 28, 8);
+        ent.icicles.forEach((ic) => {
+          ctx.fillStyle = ic.flash > 0.1 ? '#ffffff' : '#7dd3fc';
+          ctx.beginPath();
+          ctx.moveTo(ic.x - 14, ic.topY);
+          ctx.lineTo(ic.x + 14, ic.topY);
+          ctx.lineTo(ic.x, ic.tipY);
+          ctx.closePath();
+          ctx.fill();
+        });
+      } else if (day === 18) {
+        // 18. Nordpol-Kompass
+        ent.coils.forEach((c) => {
+          ctx.fillStyle = c.polarity > 0 ? '#dc2626' : '#2563eb';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 13px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(c.polarity > 0 ? 'N' : 'S', c.x, c.y);
+        });
+      } else if (day === 20) {
+        // 20. Kaminfeuer & Holzscheite
+        const gy = ent.grate.y;
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 9;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(22, gy + 4);
+        ctx.lineTo(w - 22, gy + 4);
+        ctx.stroke();
+
+        ctx.strokeStyle = ent.grate.flash > 0.1 ? '#fef08a' : '#f97316';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([20, 14]);
+        ctx.beginPath();
+        ctx.moveTo(22, gy - 2);
+        ctx.lineTo(w - 22, gy - 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (day === 21) {
+        // 21. Santas Wundersack
+        const maw = ent.maw;
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.22)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(maw.x, maw.y, maw.pullR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = maw.flash > 0.1 ? '#fde047' : '#991b1b';
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(maw.x, maw.y + 4, maw.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(maw.x - 14, maw.y - maw.r - 8);
+        ctx.lineTo(maw.x + 14, maw.y - maw.r - 8);
+        ctx.lineTo(maw.x + 9, maw.y - maw.r + 3);
+        ctx.lineTo(maw.x - 9, maw.y - maw.r + 3);
+        ctx.closePath();
+        ctx.fill();
+      } else if (day === 22) {
+        // 22. Rentierschlitten-Schanze
+        ent.ramps.forEach((rm) => {
+          ctx.strokeStyle = rm.flash > 0.1 ? '#ffffff' : '#e0f2fe';
+          ctx.lineWidth = 7;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(rm.x1, rm.y1);
+          ctx.lineTo(rm.x2, rm.y2);
+          ctx.stroke();
+
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.moveTo(rm.x2, rm.y2 - 22);
+          ctx.lineTo(rm.x2 + rm.dir * 14, rm.y2 - 16);
+          ctx.lineTo(rm.x2, rm.y2 - 10);
+          ctx.closePath();
+          ctx.fill();
+        });
+      } else if (day === 23) {
+        // 23. Geschenkpapier-Werkstatt
+        ent.foldAxes.forEach((ax) => {
+          const oy = ax.offsetY || 0;
+          ctx.strokeStyle = ax.flash > 0.1 ? '#f59e0b' : '#dc2626';
+          ctx.lineWidth = 3.5;
+          ctx.setLineDash([12, 8]);
+          ctx.beginPath();
+          ctx.moveTo(ax.x1, ax.y1 + oy);
+          ctx.lineTo(ax.x2, ax.y2 + oy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        });
+      } else if (day === 24) {
+        // 24. Stern von Bethlehem
+        const sn = ent.supernova;
+        ctx.save();
+        ctx.translate(sn.cx, sn.cy);
+        ctx.rotate(sn.spin);
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.62)';
+        ctx.lineWidth = 4;
+        for (let k = 0; k < 4; k++) {
+          const a0 = (Math.PI * 0.5) * k + 0.18;
+          const a1 = a0 + 0.85;
+          ctx.beginPath();
+          ctx.arc(0, 0, sn.orbitR, a0, a1);
+          ctx.stroke();
+        }
+        ctx.fillStyle = sn.flash > 0.1 ? '#ffffff' : '#facc15';
+        ctx.beginPath();
+        const spikes = 8;
+        for (let i = 0; i < spikes * 2; i++) {
+          const r = i % 2 === 0 ? sn.starR : sn.starR * 0.42;
+          const a = (Math.PI * i) / spikes;
+          if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // =========================================================================
+    // 7B. LIEBEVOLL GEZEICHNETE WEIHNACHTSGEGENSTÄNDE (24 INDIVIDUELLE SILHOUETTEN)
+    // =========================================================================
+    function drawChristmasItemShape(targetCtx, shape, r, color, detailMode = true) {
+      if (shape === 'ornament') {
+        // 1. Glitzernde Christbaumkugel mit Aufhänger-Krone
+        targetCtx.fillStyle = '#fde047';
+        targetCtx.fillRect(-r * 0.24, -r * 1.15, r * 0.48, r * 0.28);
+        if (detailMode) {
+          targetCtx.strokeStyle = '#fef08a';
+          targetCtx.lineWidth = 1.4;
+          targetCtx.beginPath();
+          targetCtx.arc(0, -r * 1.2, r * 0.18, 0, Math.PI * 2);
+          targetCtx.stroke();
+        }
+        targetCtx.fillStyle = color;
+        targetCtx.beginPath();
+        targetCtx.arc(0, r * 0.05, r * 0.92, 0, Math.PI * 2);
+        targetCtx.fill();
+        if (detailMode) {
+          targetCtx.strokeStyle = 'rgba(255,255,255,0.55)';
+          targetCtx.lineWidth = 1.6;
+          targetCtx.beginPath();
+          targetCtx.arc(0, r * 0.05, r * 0.9, -0.25, 0.25);
+          targetCtx.stroke();
+          targetCtx.fillStyle = 'rgba(255,255,255,0.75)';
+          targetCtx.beginPath();
+          targetCtx.arc(-r * 0.3, -r * 0.24, r * 0.22, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+      } else if (shape === 'gingerbread') {
+        // 2. Zuckersüßer Lebkuchenmann mit Zuckerguss & Knöpfen
+        targetCtx.fillStyle = color;
+        targetCtx.strokeStyle = '#fde68a';
+        targetCtx.lineWidth = detailMode ? 1.5 : 1;
+        // Arme & Beine
+        targetCtx.lineCap = 'round';
+        targetCtx.beginPath();
+        targetCtx.moveTo(-r * 0.85, -r * 0.05);
+        targetCtx.lineTo(r * 0.85, -r * 0.05);
+        targetCtx.moveTo(-r * 0.42, r * 0.32);
+        targetCtx.lineTo(-r * 0.56, r * 0.92);
+        targetCtx.moveTo(r * 0.42, r * 0.32);
+        targetCtx.lineTo(r * 0.56, r * 0.92);
+        targetCtx.strokeStyle = color;
+        targetCtx.lineWidth = r * 0.44;
+        targetCtx.stroke();
+        // Rumpf & Kopf
+        targetCtx.beginPath();
+        targetCtx.arc(0, -r * 0.52, r * 0.44, 0, Math.PI * 2);
+        targetCtx.arc(0, r * 0.12, r * 0.48, 0, Math.PI * 2);
+        targetCtx.fill();
+        if (detailMode) {
+          // Augen & Knöpfe
+          targetCtx.fillStyle = '#ffffff';
+          targetCtx.beginPath();
+          targetCtx.arc(-r * 0.15, -r * 0.58, r * 0.08, 0, Math.PI * 2);
+          targetCtx.arc(r * 0.15, -r * 0.58, r * 0.08, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.fillStyle = '#ef4444';
+          targetCtx.beginPath();
+          targetCtx.arc(0, 0, r * 0.1, 0, Math.PI * 2);
+          targetCtx.arc(0, r * 0.28, r * 0.1, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+      } else if (shape === 'candycane') {
+        // 3. Rot-weiße Zuckerstange mit Haken
+        targetCtx.lineCap = 'round';
+        targetCtx.strokeStyle = '#ffffff';
+        targetCtx.lineWidth = r * 0.46;
+        targetCtx.beginPath();
+        targetCtx.moveTo(r * 0.12, r * 0.9);
+        targetCtx.lineTo(r * 0.12, -r * 0.38);
+        targetCtx.arc(-r * 0.26, -r * 0.38, r * 0.38, 0, Math.PI, true);
+        targetCtx.stroke();
+
+        targetCtx.strokeStyle = color;
+        targetCtx.lineWidth = r * 0.46;
+        targetCtx.setLineDash([r * 0.34, r * 0.34]);
+        targetCtx.beginPath();
+        targetCtx.moveTo(r * 0.12, r * 0.9);
+        targetCtx.lineTo(r * 0.12, -r * 0.38);
+        targetCtx.arc(-r * 0.26, -r * 0.38, r * 0.38, 0, Math.PI, true);
+        targetCtx.stroke();
+        targetCtx.setLineDash([]);
+      } else if (shape === 'gift') {
+        // 4. Geschenkpaket mit Schleife
+        const s = r * 1.56;
+        targetCtx.fillStyle = color;
+        targetCtx.beginPath();
+        targetCtx.roundRect(-s * 0.5, -s * 0.42, s, s * 0.92, 3);
+        targetCtx.fill();
+        // Goldband
+        targetCtx.fillStyle = '#fde047';
+        targetCtx.fillRect(-s * 0.12, -s * 0.42, s * 0.24, s * 0.92);
+        targetCtx.fillRect(-s * 0.5, -s * 0.08, s, s * 0.22);
+        if (detailMode) {
+          targetCtx.strokeStyle = '#fde047';
+          targetCtx.lineWidth = 2;
+          targetCtx.beginPath();
+          targetCtx.ellipse(-s * 0.18, -s * 0.54, s * 0.18, s * 0.11, -0.4, 0, Math.PI * 2);
+          targetCtx.ellipse(s * 0.18, -s * 0.54, s * 0.18, s * 0.11, 0.4, 0, Math.PI * 2);
+          targetCtx.stroke();
+        }
+      } else if (shape === 'snowflake') {
+        // 5. Schneeflocken-Kristall (6-strahlig)
+        targetCtx.strokeStyle = color;
+        targetCtx.lineWidth = Math.max(1.5, r * 0.18);
+        targetCtx.lineCap = 'round';
+        for (let k = 0; k < 6; k++) {
+          const a = (Math.PI * k) / 3;
+          const cx = Math.cos(a) * r;
+          const cy = Math.sin(a) * r;
+          targetCtx.beginPath();
+          targetCtx.moveTo(0, 0);
+          targetCtx.lineTo(cx, cy);
+          if (detailMode) {
+            const bx = Math.cos(a) * r * 0.62;
+            const by = Math.sin(a) * r * 0.62;
+            targetCtx.moveTo(bx, by);
+            targetCtx.lineTo(bx + Math.cos(a + 0.65) * r * 0.3, by + Math.sin(a + 0.65) * r * 0.3);
+            targetCtx.moveTo(bx, by);
+            targetCtx.lineTo(bx + Math.cos(a - 0.65) * r * 0.3, by + Math.sin(a - 0.65) * r * 0.3);
+          }
+          targetCtx.stroke();
+        }
+      } else if (shape === 'bell') {
+        // 6. Goldene Weihnachtsglocke mit Klöppel
+        targetCtx.fillStyle = '#b45309';
+        targetCtx.beginPath();
+        targetCtx.arc(0, r * 0.72, r * 0.24, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        targetCtx.fillStyle = color;
+        targetCtx.beginPath();
+        targetCtx.arc(0, -r * 0.25, r * 0.55, Math.PI, 0);
+        targetCtx.lineTo(r * 0.85, r * 0.62);
+        targetCtx.lineTo(-r * 0.85, r * 0.62);
+        targetCtx.closePath();
+        targetCtx.fill();
+        if (detailMode) {
+          targetCtx.fillStyle = '#ef4444';
+          targetCtx.beginPath();
+          targetCtx.arc(0, -r * 0.78, r * 0.18, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+      } else if (shape === 'cinnamonstar') {
+        // 7. Funkelnder Zimtstern mit weißer Zuckerglasur
+        const pts = 6;
+        targetCtx.fillStyle = color;
+        targetCtx.beginPath();
+        for (let i = 0; i < pts * 2; i++) {
+          const rad = i % 2 === 0 ? r * 1.05 : r * 0.45;
+          const a = (Math.PI * i) / pts - Math.PI * 0.5;
+          if (i === 0) targetCtx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          else targetCtx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        targetCtx.closePath();
+        targetCtx.fill();
+        if (detailMode) {
+          targetCtx.fillStyle = '#fffbeb';
+          targetCtx.beginPath();
+          for (let i = 0; i < pts * 2; i++) {
+            const rad = i % 2 === 0 ? r * 0.76 : r * 0.32;
+            const a = (Math.PI * i) / pts - Math.PI * 0.5;
+            if (i === 0) targetCtx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+            else targetCtx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          }
+          targetCtx.closePath();
+          targetCtx.fill();
+        }
+      } else if (shape === 'pinecone') {
+        // 8. Tannenzapfen mit Schuppen
+        targetCtx.fillStyle = color;
+        targetCtx.beginPath();
+        targetCtx.ellipse(0, 0, r * 0.68, r * 0.98, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+        if (detailMode) {
+          targetCtx.strokeStyle = '#fde68a';
+          targetCtx.lineWidth = 1.2;
+          for (let row = -2; row <= 2; row++) {
+            targetCtx.beginPath();
+            targetCtx.arc(0, row * r * 0.28, r * 0.48, 0.2, Math.PI - 0.2);
+            targetCtx.stroke();
+          }
+        }
+      } else if (shape === 'candle') {
+        // 9. Glühende Adventskerze mit Flamme
+        targetCtx.fillStyle = color;
+        targetCtx.beginPath();
+        targetCtx.roundRect(-r * 0.42, -r * 0.25, r * 0.84, r * 1.18, 3);
+        targetCtx.fill();
+        // Wachstropfen
+        targetCtx.fillStyle = '#ffffff';
+        targetCtx.fillRect(-r * 0.42, -r * 0.25, r * 0.84, r * 0.22);
+        // Flamme
+        targetCtx.fillStyle = '#fde047';
+        targetCtx.beginPath();
+        targetCtx.ellipse(0, -r * 0.66, r * 0.22, r * 0.36, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+      } else if (shape === 'stocking') {
+        // 10. Roter Nikolausstiefel mit weißem Pelzrand
+        targetCtx.fillStyle = color;
+        targetCtx.beginPath();
+        targetCtx.roundRect(-r * 0.42, -r * 0.85, r * 0.72, r * 1.45, 6);
+        targetCtx.roundRect(-r * 0.42, r * 0.18, r * 1.25, r * 0.68, 8);
+        targetCtx.fill();
+        targetCtx.fillStyle = '#ffffff';
+        targetCtx.beginPath();
+        targetCtx.roundRect(-r * 0.5, -r * 0.95, r * 0.88, r * 0.32, 4);
+        targetCtx.fill();
+      } else if (shape === 'holly') {
+        // 11. Stechpalmen-Blätter mit roten Beeren
+        targetCtx.fillStyle = color;
+        targetCtx.beginPath();
+        targetCtx.ellipse(-r * 0.42, r * 0.05, r * 0.58, r * 0.32, -0.45, 0, Math.PI * 2);
+        targetCtx.ellipse(r * 0.42, r * 0.05, r * 0.58, r * 0.32, 0.45, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.fillStyle = '#ef4444';
+        targetCtx.beginPath();
+        targetCtx.arc(0, -r * 0.12, r * 0.22, 0, Math.PI * 2);
+        targetCtx.arc(-r * 0.2, r * 0.18, r * 0.2, 0, Math.PI * 2);
+        targetCtx.arc(r * 0.2, r * 0.18, r * 0.2, 0, Math.PI * 2);
+        targetCtx.fill();
+      } else if (shape === 'mitten') {
+        // 12. Winterlicher Fäustling mit Daumen
+        targetCtx.fillStyle = color;
+        targetCtx.beginPath();
+        targetCtx.roundRect(-r * 0.52, -r * 0.85, r * 1.02, r * 1.55, r * 0.48);
+        targetCtx.roundRect(r * 0.25, -r * 0.15, r * 0.58, r * 0.44, r * 0.22);
+        targetCtx.fill();
+        targetCtx.fillStyle = '#ffffff';
+        targetCtx.fillRect(-r * 0.52, r * 0.45, r * 1.02, r * 0.28);
+      } else if (shape === 'reindeer') {
+        // 13. Rentier-Kopf mit Geweih & leuchtender roter Nase
+        targetCtx.strokeStyle = '#fde68a';
+        targetCtx.lineWidth = Math.max(1.6, r * 0.16);
+        targetCtx.beginPath();
+        targetCtx.moveTo(-r * 0.25, -r * 0.45);
+        targetCtx.lineTo(-r * 0.55, -r * 1.05);
+        targetCtx.moveTo(r * 0.25, -r * 0.45);
+        targetCtx.lineTo(r * 0.55, -r * 1.05);
+        targetCtx.stroke();
+
+        targetCtx.fillStyle = color;
+        targetCtx.beginPath();
+        targetCtx.ellipse(0, r * 0.08, r * 0.66, r * 0.76, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+        // Leuchtende rote Nase
+        targetCtx.fillStyle = '#ef4444';
+        targetCtx.beginPath();
+        targetCtx.arc(0, r * 0.34, r * 0.26, 0, Math.PI * 2);
+        targetCtx.fill();
+      } else if (shape === 'cookie') {
+        // 14. Weihnachtsplätzchen mit Schokostückchen
+        targetCtx.fillStyle = color;
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, r * 0.92, 0, Math.PI * 2);
+        targetCtx.fill();
+        if (detailMode) {
+          targetCtx.fillStyle = '#451a03';
+          targetCtx.beginPath();
+          targetCtx.arc(-r * 0.32, -r * 0.24, r * 0.14, 0, Math.PI * 2);
+          targetCtx.arc(r * 0.3, -r * 0.15, r * 0.13, 0, Math.PI * 2);
+          targetCtx.arc(-r * 0.1, r * 0.34, r * 0.15, 0, Math.PI * 2);
+          targetCtx.arc(r * 0.26, r * 0.3, r * 0.12, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+      } else if (shape === 'tree') {
+        // 15. Mini-Tannenbaum mit Sternspitze
+        targetCtx.fillStyle = '#78350f';
+        targetCtx.fillRect(-r * 0.18, r * 0.62, r * 0.36, r * 0.34);
+        targetCtx.fillStyle = color;
+        for (let tier = 0; tier < 3; tier++) {
+          const topY = -r * (0.85 - tier * 0.36);
+          const botY = topY + r * 0.72;
+          const hw = r * (0.46 + tier * 0.24);
+          targetCtx.beginPath();
+          targetCtx.moveTo(0, topY);
+          targetCtx.lineTo(hw, botY);
+          targetCtx.lineTo(-hw, botY);
+          targetCtx.closePath();
+          targetCtx.fill();
+        }
+        targetCtx.fillStyle = '#facc15';
+        targetCtx.beginPath();
+        targetCtx.arc(0, -r * 0.92, r * 0.18, 0, Math.PI * 2);
+        targetCtx.fill();
+      } else if (shape === 'icicle') {
+        // 16. Eiszapfen-Kristall (spitzer Diamant/Zapfen)
+        targetCtx.fillStyle = color;
+        targetCtx.beginPath();
+        targetCtx.moveTo(0, -r * 1.05);
+        targetCtx.lineTo(r * 0.56, -r * 0.22);
+        targetCtx.lineTo(0, r * 1.08);
+        targetCtx.lineTo(-r * 0.56, -r * 0.22);
+        targetCtx.closePath();
+        targetCtx.fill();
+        if (detailMode) {
+          targetCtx.strokeStyle = '#ffffff';
+          targetCtx.lineWidth = 1.3;
+          targetCtx.beginPath();
+          targetCtx.moveTo(0, -r * 0.9);
+          targetCtx.lineTo(0, r * 0.9);
+          targetCtx.stroke();
+        }
+      } else if (shape === 'walnut') {
+        // 17. Goldene Walnuss mit Naht
+        targetCtx.fillStyle = color;
+        targetCtx.beginPath();
+        targetCtx.ellipse(0, 0, r * 0.78, r * 0.94, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+        if (detailMode) {
+          targetCtx.strokeStyle = '#78350f';
+          targetCtx.lineWidth = 1.6;
+          targetCtx.beginPath();
+          targetCtx.moveTo(0, -r * 0.9);
+          targetCtx.lineTo(0, r * 0.9);
+          targetCtx.stroke();
+        }
+      } else if (shape === 'mistletoe') {
+        // 18. Mistelzweig mit weißen Perlenbeeren
+        targetCtx.fillStyle = color;
+        targetCtx.beginPath();
+        targetCtx.ellipse(-r * 0.36, -r * 0.1, r * 0.26, r * 0.64, -0.35, 0, Math.PI * 2);
+        targetCtx.ellipse(r * 0.36, -r * 0.1, r * 0.26, r * 0.64, 0.35, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.fillStyle = '#ffffff';
+        targetCtx.beginPath();
+        targetCtx.arc(0, r * 0.35, r * 0.2, 0, Math.PI * 2);
+        targetCtx.arc(-r * 0.24, r * 0.48, r * 0.17, 0, Math.PI * 2);
+        targetCtx.arc(r * 0.24, r * 0.48, r * 0.17, 0, Math.PI * 2);
+        targetCtx.fill();
+      } else if (shape === 'drum') {
+        // 19. Nussknacker-Trommel mit Zickzack-Bändern
+        targetCtx.fillStyle = color;
+        targetCtx.beginPath();
+        targetCtx.roundRect(-r * 0.82, -r * 0.62, r * 1.64, r * 1.24, 4);
+        targetCtx.fill();
+        targetCtx.fillStyle = '#fef3c7';
+        targetCtx.fillRect(-r * 0.85, -r * 0.68, r * 1.7, r * 0.22);
+        targetCtx.fillRect(-r * 0.85, r * 0.46, r * 1.7, r * 0.22);
+        if (detailMode) {
+          targetCtx.strokeStyle = '#fde047';
+          targetCtx.lineWidth = 1.6;
+          targetCtx.beginPath();
+          targetCtx.moveTo(-r * 0.72, -r * 0.42);
+          targetCtx.lineTo(-r * 0.24, r * 0.42);
+          targetCtx.lineTo(r * 0.24, -r * 0.42);
+          targetCtx.lineTo(r * 0.72, r * 0.42);
+          targetCtx.stroke();
+        }
+      } else if (shape === 'santahat') {
+        // 20. Weihnachtsmütze mit Bommel
+        targetCtx.fillStyle = color;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-r * 0.82, r * 0.48);
+        targetCtx.quadraticCurveTo(-r * 0.2, -r * 0.95, r * 0.72, -r * 0.68);
+        targetCtx.lineTo(r * 0.82, r * 0.48);
+        targetCtx.closePath();
+        targetCtx.fill();
+        // Pelzkrempe & Bommel
+        targetCtx.fillStyle = '#ffffff';
+        targetCtx.strokeStyle = '#1c1917';
+        targetCtx.lineWidth = 1.2;
+        targetCtx.beginPath();
+        targetCtx.roundRect(-r * 0.9, r * 0.34, r * 1.8, r * 0.36, 6);
+        targetCtx.fill();
+        targetCtx.stroke();
+        targetCtx.beginPath();
+        targetCtx.arc(r * 0.76, -r * 0.68, r * 0.24, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.stroke();
+      } else if (shape === 'snowman') {
+        // 21. Schneemann-Kopf mit Karottennase & Zylinder
+        targetCtx.fillStyle = color;
+        targetCtx.beginPath();
+        targetCtx.arc(0, r * 0.14, r * 0.78, 0, Math.PI * 2);
+        targetCtx.fill();
+        // Zylinderhut
+        targetCtx.fillStyle = '#1e293b';
+        targetCtx.fillRect(-r * 0.62, -r * 0.62, r * 1.24, r * 0.18);
+        targetCtx.fillRect(-r * 0.4, -r * 1.05, r * 0.8, r * 0.45);
+        // Karottennase
+        targetCtx.fillStyle = '#f97316';
+        targetCtx.beginPath();
+        targetCtx.moveTo(0, r * 0.12);
+        targetCtx.lineTo(r * 0.68, r * 0.22);
+        targetCtx.lineTo(0, r * 0.3);
+        targetCtx.closePath();
+        targetCtx.fill();
+      } else if (shape === 'sleighbag') {
+        // 22. Geschnürter Geschenkbeutel
+        targetCtx.fillStyle = color;
+        targetCtx.beginPath();
+        targetCtx.arc(0, r * 0.22, r * 0.78, 0, Math.PI * 2);
+        targetCtx.moveTo(-r * 0.36, -r * 0.88);
+        targetCtx.lineTo(r * 0.36, -r * 0.88);
+        targetCtx.lineTo(r * 0.22, -r * 0.42);
+        targetCtx.lineTo(-r * 0.22, -r * 0.42);
+        targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.fillStyle = '#fde047';
+        targetCtx.fillRect(-r * 0.3, -r * 0.5, r * 0.6, r * 0.16);
+      } else if (shape === 'angelstar') {
+        // 23. Weihnachtsengel-Stern mit Flügeln & Heiligenschein
+        targetCtx.fillStyle = 'rgba(255,255,255,0.88)';
+        targetCtx.beginPath();
+        targetCtx.ellipse(-r * 0.66, r * 0.05, r * 0.46, r * 0.24, -0.35, 0, Math.PI * 2);
+        targetCtx.ellipse(r * 0.66, r * 0.05, r * 0.46, r * 0.24, 0.35, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        targetCtx.fillStyle = color;
+        targetCtx.beginPath();
+        const spikes = 5;
+        for (let i = 0; i < spikes * 2; i++) {
+          const rad = i % 2 === 0 ? r * 0.78 : r * 0.34;
+          const a = (Math.PI * i) / spikes - Math.PI * 0.5;
+          if (i === 0) targetCtx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          else targetCtx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        targetCtx.closePath();
+        targetCtx.fill();
+      } else {
+        // 24. Goldener Weihnachtsstern von Bethlehem (4 lange + 4 kurze Strahlen)
+        targetCtx.fillStyle = color;
+        targetCtx.beginPath();
+        for (let i = 0; i < 16; i++) {
+          let rad = r * 0.32;
+          if (i % 4 === 0) rad = r * 1.18;
+          else if (i % 2 === 0) rad = r * 0.72;
+          const a = (Math.PI * i) / 8 - Math.PI * 0.5;
+          if (i === 0) targetCtx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          else targetCtx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        targetCtx.closePath();
+        targetCtx.fill();
+      }
+    }
+
+    /**
+     * Erstellt/liefert ein vorgerendertes Offscreen-Sprite für schnelles Blitting bei > 350 Objekten.
+     */
+    function getCachedItemSprite(shape, color) {
+      const key = shape + '|' + color;
+      let sprite = state.spriteCache.get(key);
+      if (!sprite) {
+        const size = 44;
+        const off = document.createElement('canvas');
+        off.width = size;
+        off.height = size;
+        const octx = off.getContext('2d');
+        octx.translate(size * 0.5, size * 0.5);
+        drawChristmasItemShape(octx, shape, 15, color, true);
+        sprite = off;
+        state.spriteCache.set(key, sprite);
+      }
+      return sprite;
+    }
+
+    function renderScene() {
+      const door = currentDoor();
+      const count = state.balls.length;
+      const fastBatchMode = count > 350;
+
+      renderBackgroundAndTheme(door);
+      renderDoorMechanics();
+
+      // Effektringe & Funken nur unterhalb von 350 Gegenständen zeichnen
+      if (!fastBatchMode) {
+        for (let i = 0; i < state.rings.length; i++) {
+          const rg = state.rings[i];
+          ctx.strokeStyle = rg.color;
+          ctx.globalAlpha = Math.max(0, rg.alpha);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        for (let i = 0; i < state.sparks.length; i++) {
+          const sp = state.sparks[i];
+          ctx.fillStyle = sp.color;
+          ctx.globalAlpha = Math.max(0, sp.life);
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Weihnachtsgegenstände zeichnen: Ab > 350 Gegenständen schnelles Offscreen-Sprite-Blitting
+      if (fastBatchMode) {
+        for (let i = 0; i < count; i++) {
+          const b = state.balls[i];
+          const sprite = getCachedItemSprite(door.itemShape, b.color);
+          const drawSize = b.r * 2.75;
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.rotate(b.rot);
+          ctx.drawImage(sprite, -drawSize * 0.5, -drawSize * 0.5, drawSize, drawSize);
+          ctx.restore();
+        }
+      } else {
+        for (let i = 0; i < count; i++) {
+          const b = state.balls[i];
+          const rad = b.r * b.popScale;
+
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.rotate(b.rot);
+          drawChristmasItemShape(ctx, door.itemShape, rad, b.color, true);
+          ctx.restore();
+        }
+      }
+    }
+
+    // =========================================================================
+    // 8. HAUPTSCHLEIFE & STEUERUNG
+    // =========================================================================
+    function gameLoop(now) {
+      if (!state.lastFrameTime) state.lastFrameTime = now;
+      const dt = Math.min((now - state.lastFrameTime) / 1000, 0.033);
+      state.lastFrameTime = now;
+
+      stepSimulation(dt);
+      renderScene();
+
+      state.rafId = requestAnimationFrame(gameLoop);
+    }
+
+    playBtnEl.addEventListener('click', () => {
+      audio.unlock();
+      audio.playStart();
+      resetBalls(true);
+    });
+
+    doorMenuBtnEl.addEventListener('click', () => {
+      applyDoorThemeUI();
+      calendarModalEl.classList.toggle('hidden');
+    });
+
+    closeCalendarBtnEl.addEventListener('click', () => {
+      calendarModalEl.classList.add('hidden');
+    });
+
+    muteBtnEl.addEventListener('click', () => {
+      audio.unlock();
+      audio.muted = !audio.muted;
+      muteBtnEl.textContent = audio.muted ? '🔇' : '🔊';
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+
+    let adventInitialized = false;
+
+    function initAdventVortex() {
+      if (adventInitialized && state.rafId) return;
+      adventInitialized = true;
+
+      if (state.rafId) {
+        cancelAnimationFrame(state.rafId);
+        state.rafId = null;
+      }
+      buildAdventGrid();
+      resizeCanvas();
+      selectDoor(0, false);
+      renderScene();
+      state.lastFrameTime = performance.now();
+      state.rafId = requestAnimationFrame(gameLoop);
+    }
+
+    window.addEventListener('load', initAdventVortex);
+
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+      setTimeout(initAdventVortex, 0);
+    } else {
+      document.addEventListener('DOMContentLoaded', initAdventVortex, { once: true });
+    }
+  </script>
+</body>
+</html>
